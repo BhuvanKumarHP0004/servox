@@ -1,0 +1,9 @@
+node_modules
+.git
+.gitignore
+.env
+.env.*
+AGENT_LOG.md
+MEMORY.md
+PARAMETERS.md
+*.pdf
