@@ -56,7 +56,10 @@ export function useDemoVoice(): DemoVoiceControls {
   const proximityGateRef = useRef<ProximityVoiceGate | null>(null);
   const heykoalaCallRef = useRef<HeyKoalaCall | null>(null);
   const resolvedAudioConfigRef = useRef<CallAudioConfig | null>(null);
-  const liveSessionRef = useRef<{ tableNumber: number; sessionId?: string }>({ tableNumber: 4 });
+  const liveSessionRef = useRef<{ tableNumber: number; sessionId?: string }>({
+    tableNumber: state.tableNumber,
+  });
+  liveSessionRef.current.tableNumber = state.tableNumber;
 
   const clearTimers = useCallback(() => {
     for (const id of timersRef.current) {
@@ -192,7 +195,7 @@ export function useDemoVoice(): DemoVoiceControls {
                   method: 'POST',
                   headers: { 'Content-Type': 'application/json' },
                   body: JSON.stringify({
-                    table_number: opts.tableNumber ?? 4,
+                    table_number: opts.tableNumber ?? state.tableNumber,
                     participant_name: opts.participantName ?? 'guest',
                     noise_profile: chosenProfile,
                   }),
@@ -225,7 +228,7 @@ export function useDemoVoice(): DemoVoiceControls {
         dispatch({ type: 'SET_VOICE_STATE', voiceState: 'idle' });
       }
     },
-    [clearTimers, dispatch, state.noiseProfile, teardownAudioPipelines]
+    [clearTimers, dispatch, state.noiseProfile, state.tableNumber, teardownAudioPipelines]
   );
 
   const startLiveWebVoice = useCallback(
@@ -238,7 +241,7 @@ export function useDemoVoice(): DemoVoiceControls {
       clearTimers();
       teardownAudioPipelines();
       liveSessionRef.current = {
-        tableNumber: options?.tableNumber ?? 4,
+        tableNumber: options?.tableNumber ?? state.tableNumber,
         sessionId: options?.sessionId,
       };
       dispatch({ type: 'SET_VOICE_STATE', voiceState: 'listening' });
@@ -309,15 +312,54 @@ export function useDemoVoice(): DemoVoiceControls {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            table_number: options?.tableNumber ?? liveSessionRef.current.tableNumber,
+            table_number: options?.tableNumber ?? state.tableNumber,
             session_id: options?.sessionId ?? liveSessionRef.current.sessionId,
             transcript,
           }),
         });
         if (!res.ok) return null;
-        const data = (await res.json()) as { ignored?: boolean; spoken_feedback?: string };
+        const data = (await res.json()) as {
+          ignored?: boolean;
+          spoken_feedback?: string;
+          items?: Array<{
+            menu_item_id: number;
+            name: string;
+            quantity: number;
+            modifiers?: string;
+            in_stock?: boolean;
+          }>;
+        };
         if (data.ignored) {
           return data;
+        }
+        if (Array.isArray(data.items) && data.items.length > 0) {
+          const addedSummary: string[] = [];
+          for (const item of data.items) {
+            if (item.in_stock === false) continue;
+            const matched =
+              state.menuItems.find((d) => d.menuItemId === item.menu_item_id) ??
+              state.menuItems.find(
+                (d) => d.name.trim().toLowerCase() === item.name.trim().toLowerCase()
+              ) ??
+              state.menuItems.find((d) => d.id === `db-${item.menu_item_id}`);
+            if (!matched) continue;
+            const qty = Math.max(1, Number(item.quantity || 1));
+            dispatch({ type: 'UPDATE_CART', dishId: matched.id, delta: qty });
+            if (item.modifiers) {
+              dispatch({
+                type: 'ADD_NOTE',
+                dishId: matched.id,
+                note: item.modifiers.toUpperCase(),
+              });
+            }
+            addedSummary.push(`${qty} ${matched.name}`);
+          }
+          if (addedSummary.length > 0) {
+            dispatch({
+              type: 'SET_MEDALLION_CAPTION',
+              caption: `Added ${addedSummary.join(' & ')}`,
+            });
+          }
         }
         if (data.spoken_feedback) {
           dispatch({ type: 'SET_REPLY', text: data.spoken_feedback });
@@ -327,7 +369,7 @@ export function useDemoVoice(): DemoVoiceControls {
         return null;
       }
     },
-    [dispatch]
+    [dispatch, state.menuItems, state.tableNumber]
   );
 
   // Pick next scenario according to selected language mode

@@ -1,3 +1,5 @@
+const fs = require("fs");
+const path = require("path");
 const express = require("express");
 const { ZodError } = require("zod");
 
@@ -125,6 +127,24 @@ app.use("/api/v1", customizationRouter);
 app.use("/api/v1", billingAdminRouter);
 app.use("/api/v1", ordersRouter);
 app.use("/api/v1", agentRouter);
+
+const distDir = path.join(__dirname, "../dist");
+const distIndexPath = path.join(distDir, "index.html");
+
+if (fs.existsSync(distDir)) {
+  app.use(express.static(distDir));
+}
+
+app.all("/api/{*splat}", (_req, res) => {
+  res.status(404).json({ error: "Endpoint not found" });
+});
+
+app.get("/{*splat}", (req, res, next) => {
+  if (fs.existsSync(distIndexPath)) {
+    return res.sendFile(distIndexPath);
+  }
+  return next();
+});
 
 app.use((_req, res) => {
   res.status(404).json({ error: "Endpoint not found" });

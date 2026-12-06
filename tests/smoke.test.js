@@ -532,4 +532,18 @@ describe("Servox Core & API Smoke Suite", () => {
       await pool.query("DELETE FROM guest_memory_blocks WHERE table_number = 9 AND last_session_id = $1", [sid]);
     }
   });
+
+  it("serves unified SPA routes (/, /diner, /kitchen, /waiter, /billing) while keeping 404 JSON on unknown /api routes", async () => {
+    for (const route of ["/", "/diner", "/kitchen", "/waiter", "/billing"]) {
+      const res = await fetch(`${baseUrl}${route}`);
+      assert.equal(res.status, 200);
+      const html = await res.text();
+      assert.ok(html.includes('<div id="root"></div>'), `Expected SPA HTML on ${route}`);
+    }
+
+    const apiMissing = await reqJson("/api/v1/does-not-exist");
+    assert.equal(apiMissing.status, 404);
+    assert.equal(apiMissing.body.error, "Endpoint not found");
+  });
 });
+

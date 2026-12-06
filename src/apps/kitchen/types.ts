@@ -11,7 +11,7 @@ export interface OrderItem {
   id: string;
   name: string;
   quantity: number;
-  modifier?: DishModifier;
+  modifier?: string;
 }
 
 export interface TableTicket {
@@ -22,6 +22,7 @@ export interface TableTicket {
   tiltDeg: number;
   items: OrderItem[];
   orderedAt: number | null;
+  orderIds?: number[];
 }
 
 export interface KdsState {
