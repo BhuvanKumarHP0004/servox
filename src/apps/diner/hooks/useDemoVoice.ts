@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { HeyKoalaCall } from '@heykoalaai/client';
 import {
   DEMO_SCENARIOS,
   DemoScenario,
@@ -6,9 +7,40 @@ import {
 } from '../data/demoScript';
 import { Dish } from '../data/menu';
 import { useServox } from '../store/useServox';
+import {
+  CallAudioConfig,
+  DEFAULT_CALL_AUDIO_CONFIG,
+  NoiseProfileName,
+  ProximityVoiceGate,
+  resolveKrispLevelForProfile,
+  resolveProximityThresholdDb,
+  startHeyKoalaCallWithNoiseGuard,
+} from '../../../audio/proximityVoiceGate';
 
 export interface DemoVoiceControls extends VoiceProvider {
   audioLevel: number;
+  gateOpen: boolean;
+  startLiveCall: (
+    tokenOrOptions?:
+      | string
+      | {
+          token?: string;
+          tableNumber?: number;
+          participantName?: string;
+          noiseProfile?: NoiseProfileName;
+          audioConfig?: Partial<CallAudioConfig> | null;
+        }
+  ) => Promise<void>;
+  startLiveWebVoice: (options?: {
+    tableNumber?: number;
+    sessionId?: string;
+    proximityThresholdDb?: number;
+    initSession?: boolean;
+  }) => Promise<void>;
+  submitWebVoiceTranscript: (
+    transcript: string,
+    options?: { tableNumber?: number; sessionId?: string; bypassGate?: boolean }
+  ) => Promise<{ ignored?: boolean; spoken_feedback?: string } | null>;
   toggleVoice: () => void;
   triggerSimilarViaVoice: (soldOutDish: Dish) => void;
 }
@@ -16,10 +48,15 @@ export interface DemoVoiceControls extends VoiceProvider {
 export function useDemoVoice(): DemoVoiceControls {
   const { state, dispatch } = useServox();
   const [audioLevel, setAudioLevel] = useState(0);
+  const [gateOpen, setGateOpen] = useState(false);
 
   const timersRef = useRef<number[]>([]);
   const levelRafRef = useRef<number | null>(null);
   const activeRunIdRef = useRef(0);
+  const proximityGateRef = useRef<ProximityVoiceGate | null>(null);
+  const heykoalaCallRef = useRef<HeyKoalaCall | null>(null);
+  const resolvedAudioConfigRef = useRef<CallAudioConfig | null>(null);
+  const liveSessionRef = useRef<{ tableNumber: number; sessionId?: string }>({ tableNumber: 4 });
 
   const clearTimers = useCallback(() => {
     for (const id of timersRef.current) {
@@ -32,17 +69,266 @@ export function useDemoVoice(): DemoVoiceControls {
     }
   }, []);
 
+  const teardownAudioPipelines = useCallback(() => {
+    if (proximityGateRef.current) {
+      proximityGateRef.current.destroy();
+      proximityGateRef.current = null;
+    }
+    if (heykoalaCallRef.current) {
+      heykoalaCallRef.current.end().catch(() => undefined);
+      heykoalaCallRef.current = null;
+    }
+    resolvedAudioConfigRef.current = null;
+    dispatch({ type: 'SET_CALL_AUDIO_CONFIG', audioConfig: null, active: false });
+    setGateOpen(false);
+  }, [dispatch]);
+
   const stop = useCallback(() => {
     activeRunIdRef.current += 1;
     clearTimers();
+    teardownAudioPipelines();
     setAudioLevel(0);
     dispatch({ type: 'SET_VOICE_STATE', voiceState: 'idle' });
     dispatch({ type: 'SET_TRANSCRIPT', text: '' });
-  }, [clearTimers, dispatch]);
+  }, [clearTimers, dispatch, teardownAudioPipelines]);
 
   useEffect(() => {
-    return () => clearTimers();
-  }, [clearTimers]);
+    return () => {
+      clearTimers();
+      teardownAudioPipelines();
+    };
+  }, [clearTimers, teardownAudioPipelines]);
+
+  const startLiveCall = useCallback(
+    async (
+      tokenOrOptions?:
+        | string
+        | {
+            token?: string;
+            tableNumber?: number;
+            participantName?: string;
+            noiseProfile?: NoiseProfileName;
+            audioConfig?: Partial<CallAudioConfig> | null;
+          }
+    ) => {
+      clearTimers();
+      teardownAudioPipelines();
+
+      const opts =
+        typeof tokenOrOptions === 'string'
+          ? { token: tokenOrOptions }
+          : (tokenOrOptions ?? {});
+      const chosenProfile: NoiseProfileName =
+        opts.noiseProfile ?? state.noiseProfile ?? DEFAULT_CALL_AUDIO_CONFIG.noise_profile;
+
+      const normalizeAudioConfig = (
+        raw?: Partial<CallAudioConfig> | null
+      ): CallAudioConfig => {
+        const profile = raw?.noise_profile ?? chosenProfile ?? 'loud_venue';
+        return {
+          noise_profile: profile,
+          krisp_level: raw?.krisp_level ?? resolveKrispLevelForProfile(profile),
+          vad_activation_threshold: raw?.vad_activation_threshold,
+          min_interruption_words: raw?.min_interruption_words,
+          browser_noise_suppression: Boolean(raw?.browser_noise_suppression ?? false),
+        };
+      };
+
+      const initialConfig = normalizeAudioConfig(opts.audioConfig);
+      resolvedAudioConfigRef.current = initialConfig;
+      dispatch({ type: 'SET_CALL_AUDIO_CONFIG', audioConfig: initialConfig, active: true });
+
+      const call = new HeyKoalaCall();
+      heykoalaCallRef.current = call;
+
+      call.on('status', (status) => {
+        if (status === 'listening' || status === 'connecting') {
+          dispatch({ type: 'SET_VOICE_STATE', voiceState: 'listening' });
+        } else if (status === 'thinking') {
+          dispatch({ type: 'SET_VOICE_STATE', voiceState: 'processing' });
+        } else if (status === 'speaking') {
+          dispatch({ type: 'SET_VOICE_STATE', voiceState: 'speaking' });
+        } else if (status === 'ended' || status === 'idle') {
+          dispatch({ type: 'SET_CALL_AUDIO_CONFIG', audioConfig: null, active: false });
+          dispatch({ type: 'SET_VOICE_STATE', voiceState: 'idle' });
+        }
+      });
+
+      call.on('transcript', (seg) => {
+        if (seg.speaker === 'user') {
+          dispatch({ type: 'SET_TRANSCRIPT', text: seg.text });
+        } else {
+          dispatch({ type: 'SET_REPLY', text: seg.text });
+        }
+      });
+
+      call.on('error', () => {
+        setGateOpen(false);
+        setAudioLevel(0);
+        dispatch({ type: 'SET_CALL_AUDIO_CONFIG', audioConfig: null, active: false });
+        dispatch({ type: 'SET_VOICE_STATE', voiceState: 'idle' });
+      });
+
+      call.on('ended', () => {
+        setGateOpen(false);
+        setAudioLevel(0);
+        dispatch({ type: 'SET_CALL_AUDIO_CONFIG', audioConfig: null, active: false });
+        dispatch({ type: 'SET_VOICE_STATE', voiceState: 'idle' });
+      });
+
+      try {
+        if (opts.token) {
+          await startHeyKoalaCallWithNoiseGuard(
+            call,
+            { token: opts.token },
+            () => resolvedAudioConfigRef.current
+          );
+        } else {
+          await startHeyKoalaCallWithNoiseGuard(
+            call,
+            {
+              getToken: async () => {
+                const res = await fetch('/api/v1/calls/start', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({
+                    table_number: opts.tableNumber ?? 4,
+                    participant_name: opts.participantName ?? 'guest',
+                    noise_profile: chosenProfile,
+                  }),
+                });
+                const data = (await res.json()) as {
+                  token?: string;
+                  audio_config?: Partial<CallAudioConfig> | null;
+                };
+                if (!res.ok || !data.token) {
+                  throw new Error('Failed to fetch HeyKoala call token');
+                }
+                const serverConfig = normalizeAudioConfig(data.audio_config);
+                resolvedAudioConfigRef.current = serverConfig;
+                dispatch({
+                  type: 'SET_CALL_AUDIO_CONFIG',
+                  audioConfig: serverConfig,
+                  active: true,
+                });
+                return data.token;
+              },
+            },
+            () => resolvedAudioConfigRef.current
+          );
+        }
+        setGateOpen(true);
+      } catch {
+        // Zero-crash fail-open recovery
+        setGateOpen(false);
+        dispatch({ type: 'SET_CALL_AUDIO_CONFIG', audioConfig: null, active: false });
+        dispatch({ type: 'SET_VOICE_STATE', voiceState: 'idle' });
+      }
+    },
+    [clearTimers, dispatch, state.noiseProfile, teardownAudioPipelines]
+  );
+
+  const startLiveWebVoice = useCallback(
+    async (options?: {
+      tableNumber?: number;
+      sessionId?: string;
+      proximityThresholdDb?: number;
+      initSession?: boolean;
+    }) => {
+      clearTimers();
+      teardownAudioPipelines();
+      liveSessionRef.current = {
+        tableNumber: options?.tableNumber ?? 4,
+        sessionId: options?.sessionId,
+      };
+      dispatch({ type: 'SET_VOICE_STATE', voiceState: 'listening' });
+
+      let thresholdDb =
+        options?.proximityThresholdDb ?? resolveProximityThresholdDb(state.noiseProfile);
+      try {
+        const cfgRes = await fetch('/api/v1/health/audio-config');
+        if (cfgRes.ok) {
+          const cfg = (await cfgRes.json()) as {
+            client_proximity_gate?: { threshold_db?: number };
+          };
+          if (
+            options?.proximityThresholdDb === undefined &&
+            typeof cfg.client_proximity_gate?.threshold_db === 'number'
+          ) {
+            thresholdDb = cfg.client_proximity_gate.threshold_db;
+          }
+        }
+      } catch {
+        // Fail open to default threshold -38 dBFS
+      }
+
+      if (options?.initSession) {
+        fetch('/api/v1/web-voice/session', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ table_number: liveSessionRef.current.tableNumber }),
+        }).catch(() => undefined);
+      }
+
+      const gate = new ProximityVoiceGate({
+        proximityThresholdDb: thresholdDb,
+        preRollMs: 150,
+        hangoverMs: 350,
+        failOpen: true,
+        onGateChange: (open) => {
+          setGateOpen(open);
+        },
+        onAudioLevel: (normalized, _dbFs, open) => {
+          setAudioLevel(normalized);
+          setGateOpen(open);
+        },
+        onError: () => {
+          // Zero-crash fail-open: preserve capture UI state cleanly
+          setGateOpen(true);
+        },
+      });
+      proximityGateRef.current = gate;
+      await gate.start();
+    },
+    [clearTimers, dispatch, teardownAudioPipelines]
+  );
+
+  const submitWebVoiceTranscript = useCallback(
+    async (
+      transcript: string,
+      options?: { tableNumber?: number; sessionId?: string; bypassGate?: boolean }
+    ) => {
+      const gateAllows =
+        options?.bypassGate === true || (proximityGateRef.current?.isGateOpen() ?? true);
+      if (!gateAllows) {
+        return { ignored: true };
+      }
+
+      try {
+        const res = await fetch('/api/v1/web-voice/input', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            table_number: options?.tableNumber ?? liveSessionRef.current.tableNumber,
+            session_id: options?.sessionId ?? liveSessionRef.current.sessionId,
+            transcript,
+          }),
+        });
+        if (!res.ok) return null;
+        const data = (await res.json()) as { ignored?: boolean; spoken_feedback?: string };
+        if (data.ignored) {
+          return data;
+        }
+        if (data.spoken_feedback) {
+          dispatch({ type: 'SET_REPLY', text: data.spoken_feedback });
+        }
+        return data;
+      } catch {
+        return null;
+      }
+    },
+    [dispatch]
+  );
 
   // Pick next scenario according to selected language mode
   const pickScenario = useCallback(
@@ -197,8 +483,12 @@ export function useDemoVoice(): DemoVoiceControls {
 
   return {
     audioLevel,
+    gateOpen,
     start,
     stop,
+    startLiveCall,
+    startLiveWebVoice,
+    submitWebVoiceTranscript,
     toggleVoice,
     triggerSimilarViaVoice,
   };

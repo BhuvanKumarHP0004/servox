@@ -1,11 +1,15 @@
 import React, { createContext, useContext, useEffect, useMemo, useReducer } from 'react';
 import { Category, Dish, INITIAL_MENU } from '../data/menu';
 import { LanguageMode, VoiceActionResult, VoiceState } from '../data/demoScript';
+import { CallAudioConfig, NoiseProfileName } from '../../../audio/proximityVoiceGate';
 
 export interface ServoxState {
   language: LanguageMode;
   detectedAutoLang: string;
   voiceState: VoiceState;
+  noiseProfile: NoiseProfileName;
+  activeAudioConfig: CallAudioConfig | null;
+  isLiveCallActive: boolean;
   liveTranscript: string;
   spokenReply: string | null;
   cart: Record<string, number>;
@@ -30,6 +34,8 @@ export type ServoxAction =
   | { type: 'SET_LANGUAGE'; language: LanguageMode }
   | { type: 'SET_DETECTED_LANG'; label: string }
   | { type: 'SET_VOICE_STATE'; voiceState: VoiceState }
+  | { type: 'SET_NOISE_PROFILE'; profile: NoiseProfileName }
+  | { type: 'SET_CALL_AUDIO_CONFIG'; audioConfig: CallAudioConfig | null; active: boolean }
   | { type: 'SET_TRANSCRIPT'; text: string }
   | { type: 'SET_REPLY'; text: string | null }
   | { type: 'UPDATE_CART'; dishId: string; delta: number }
@@ -54,6 +60,9 @@ const initialState: ServoxState = {
   language: 'auto',
   detectedAutoLang: 'EN',
   voiceState: 'idle',
+  noiseProfile: 'loud_venue',
+  activeAudioConfig: null,
+  isLiveCallActive: false,
   liveTranscript: '',
   spokenReply: null,
   cart: {},
@@ -94,6 +103,16 @@ function servoxReducer(state: ServoxState, action: ServoxAction): ServoxState {
 
     case 'SET_VOICE_STATE':
       return { ...state, voiceState: action.voiceState };
+
+    case 'SET_NOISE_PROFILE':
+      return { ...state, noiseProfile: action.profile };
+
+    case 'SET_CALL_AUDIO_CONFIG':
+      return {
+        ...state,
+        activeAudioConfig: action.audioConfig,
+        isLiveCallActive: action.active,
+      };
 
     case 'SET_TRANSCRIPT':
       return { ...state, liveTranscript: action.text };

@@ -1,6 +1,14 @@
 const config = require("../config/env");
 const { pool } = require("../db/pool");
 const { raiseAlert } = require("./alertService");
+const {
+  getActiveVenueProfile,
+  listVenueOffers,
+} = require("./customizationService");
+const {
+  getTimeOfDaySlot,
+  getConversationalMemoryBlock,
+} = require("../agent/conversationalMemory");
 
 function httpError(statusCode, message) {
   const err = new Error(message);
@@ -34,18 +42,32 @@ const TTS_PRESETS = {
   },
 };
 
-function buildDefaultSystemPrompt(tableNumber, channelMode = "call") {
+function buildDefaultSystemPrompt(tableNumber, channelMode = "call", venueContext = null) {
   const tableLabel = tableNumber ? `Table ${tableNumber}` : "the guest's table";
+  const venueName = venueContext?.profile?.venue_name || "Servox";
   const channelInstruction =
     channelMode === "web-voice"
       ? "You are connected via the Web Voice Interface (STT input). Keep replies concise and structured for on-screen display."
-      : "You are connected via a live voice call (STT + TTS). Keep replies warm, natural, and concise for spoken audio.";
+      : "You are connected via a live voice call (STT + TTS). Speak warmly, naturally, and persuasively in 2-3 sentences, ending with one helpful pairing or clarifying question.";
 
-  return (
-    `You are Servox, a restaurant concierge assisting ${tableLabel}. ${channelInstruction} ` +
-    "Use tools to verify live menu stock, route complex requests through the Servox Agent (with DB memory & cache), " +
-    "confirm orders to the Kitchen, dispatch Waiter assistance when requested, and check table bills."
-  );
+  const offerSummary = (venueContext?.offers || [])
+    .slice(0, 3)
+    .map((o) => `${o.title}: ${o.pitch_script}`)
+    .join(" | ");
+  const customQuestions = (venueContext?.profile?.custom_questions || []).slice(0, 3).join(" / ");
+  const memorySummary = venueContext?.memory?.rolling_summary || "";
+
+  return [
+    `You are the AI Concierge for ${venueName}, assisting ${tableLabel}. ${channelInstruction}`,
+    venueContext?.profile?.brand_tone || "",
+    offerSummary ? `Featured Venue Offers to suggest contextually: ${offerSummary}` : "",
+    customQuestions ? `Custom Venue Discovery Questions: ${customQuestions}` : "",
+    memorySummary ? `Guest Conversational Memory Block: ${memorySummary}` : "",
+    "NOISE & PROACTIVE AUDIO GUARDRAIL: Ignore background side-conversations, unintelligible fragments, or ambient chatter not directed at you as the waiter. Never call confirm_order, call_waiter, or ask_servox_agent on ambiguous or noisy fragments; instead remain silent or ask briefly: \"Sorry, could you repeat your order?\"",
+    "Always call ask_servox_agent or confirm_order/get_menu so the backend Call Room coordinates DB memory, stock checks, Kitchen KOT, Waiter alerts, and 5% GST billing.",
+  ]
+    .filter(Boolean)
+    .join(" ");
 }
 
 function buildHeyKoalaTools(baseUrl) {
@@ -73,7 +95,8 @@ function buildHeyKoalaTools(baseUrl) {
     },
     {
       name: "ask_servox_agent",
-      description: "Send the guest's spoken order or question to the Servox LangChain Agent backed by DB memory and Redis cache.",
+      description:
+        "Send the guest's spoken order or question to the Servox LangChain Agent backed by DB memory and Redis cache. If the response contains ignored:true (reason:ambient_noise), treat it as background chatter and stay silent or ask briefly to repeat.",
       method: "POST",
       url: `${root}/api/v1/agent/chat`,
       parameters: [
@@ -179,10 +202,13 @@ function buildHeyKoalaTools(baseUrl) {
   ];
 }
 
-function buildWebhookResponse({
+async function buildWebhookResponse({
   baseUrl = config.publicBaseUrl,
   tableNumber = null,
+  participantIdentity = null,
+  roomName = null,
   channelMode = "call",
+  noiseProfile = null,
   sttPreset = "sarvam",
   llmPreset = "gpt-5.4-mini",
   ttsPreset = "cartesia",
@@ -197,14 +223,67 @@ function buildWebhookResponse({
   const llm_config = LLM_PRESETS[llmPreset] || config.heykoala.defaultLlm;
   const tts_config = TTS_PRESETS[ttsPreset] || config.heykoala.defaultTts;
 
+  let resolvedTableNumber = tableNumber;
+  let roomNoiseProfile = null;
+  if (roomName) {
+    try {
+      const roomRes = await pool.query(
+        `SELECT table_number, metadata->>'noise_profile' AS noise_profile
+         FROM voice_call_sessions
+         WHERE room_name = $1
+         LIMIT 1;`,
+        [roomName]
+      );
+      if (roomRes.rows.length > 0) {
+        if (!resolvedTableNumber && roomRes.rows[0].table_number) {
+          resolvedTableNumber = roomRes.rows[0].table_number;
+        }
+        if (roomRes.rows[0].noise_profile) {
+          roomNoiseProfile = roomRes.rows[0].noise_profile;
+        }
+      }
+    } catch (err) {
+      console.warn("[servox] Could not look up room noise_profile:", err.message);
+    }
+  }
+
+  // Resolution order: room-specific noise_profile -> SERVOX_NOISE_PROFILE -> 'loud_venue'
+  const audioConfig = config.getAudioConfig(roomNoiseProfile || noiseProfile || null);
+
+  let venueContext = null;
+  try {
+    const timeSlot = getTimeOfDaySlot();
+    const [profile, offers, memory] = await Promise.all([
+      getActiveVenueProfile(),
+      listVenueOffers({ activeOnly: true, timeWindow: timeSlot }),
+      resolvedTableNumber || participantIdentity
+        ? getConversationalMemoryBlock({
+            sessionId: resolvedTableNumber
+              ? `table-${resolvedTableNumber}`
+              : `guest-${participantIdentity}`,
+            tableNumber: resolvedTableNumber,
+            participantIdentity,
+          })
+        : Promise.resolve(null),
+    ]);
+    venueContext = { profile, offers, memory };
+  } catch (err) {
+    console.warn("[servox] Could not load dynamic venue context for webhook:", err.message);
+  }
+
+  const venueName = venueContext?.profile?.venue_name || "Servox";
+  const openerQuestion =
+    venueContext?.profile?.custom_questions?.[0] ||
+    "Are you in the mood for something rich and hot, or light and refreshing today?";
+  const defaultGreeting = resolvedTableNumber
+    ? `Welcome to ${venueName} at Table ${resolvedTableNumber}! ${openerQuestion}`
+    : `Welcome to ${venueName}! ${openerQuestion}`;
+
   return {
-    system_prompt: systemPrompt || buildDefaultSystemPrompt(tableNumber, channelMode),
+    system_prompt:
+      systemPrompt || buildDefaultSystemPrompt(resolvedTableNumber, channelMode, venueContext),
     model_type: "standard",
-    first_message:
-      firstMessage ||
-      (tableNumber
-        ? `Welcome to Servox at Table ${tableNumber}. What can I get started for you today?`
-        : "Welcome to Servox. What would you like to order today?"),
+    first_message: firstMessage || defaultGreeting,
     uninterruptible_greeting: Boolean(uninterruptibleGreeting),
     stt_config,
     llm_config,
@@ -212,7 +291,7 @@ function buildWebhookResponse({
     tools: buildHeyKoalaTools(root),
     mcp_servers: mcpServers,
     vad_config: {
-      ...config.heykoala.defaultVad,
+      ...audioConfig.vad,
       ...vadOverrides,
     },
     call_event_webhook: {
@@ -227,6 +306,7 @@ async function createWebCall({
   participant_identity,
   table_number = null,
   channel_mode = "call",
+  noise_profile = null,
   webhook_url,
   metadata = {},
 }) {
@@ -234,6 +314,7 @@ async function createWebCall({
     throw httpError(500, "HEYKOALA_API_KEY is not configured on the server");
   }
 
+  const audioConfig = config.getAudioConfig(noise_profile);
   const root = config.publicBaseUrl.replace(/\/$/, "");
   const identity =
     participant_identity ||
@@ -241,9 +322,10 @@ async function createWebCall({
   const modeParam = channel_mode === "web-voice" ? "web-voice" : "call";
   const resolvedWebhook =
     webhook_url ||
-    `${root}/api/v1/heykoala/webhook?mode=${modeParam}${table_number ? `&table_number=${table_number}` : ""}`;
+    `${root}/api/v1/heykoala/webhook?mode=${modeParam}&noise_profile=${audioConfig.noise_profile}${table_number ? `&table_number=${table_number}` : ""}`;
   const mergedMetadata = {
     channel_mode: modeParam,
+    noise_profile: audioConfig.noise_profile,
     ...(table_number ? { table_number } : {}),
     ...metadata,
   };
@@ -253,9 +335,9 @@ async function createWebCall({
     participant_identity: identity,
     webhook_url: resolvedWebhook,
     metadata: mergedMetadata,
-    noise_cancellation: config.heykoala.noiseCancellation,
-    noise_cancellation_provider: config.heykoala.noiseCancellationProvider,
-    noise_cancellation_level: config.heykoala.noiseCancellationLevel,
+    noise_cancellation: audioConfig.krisp_viva.enabled,
+    noise_cancellation_provider: audioConfig.krisp_viva.provider,
+    noise_cancellation_level: audioConfig.krisp_viva.level,
   };
 
   const response = await fetch(config.heykoala.webCallUrl, {
@@ -275,7 +357,7 @@ async function createWebCall({
 
   const data = await response.json();
 
-  await pool.query(
+  const sessionRes = await pool.query(
     `INSERT INTO voice_call_sessions (
        room_name, agent_name, table_number, participant_identity, participant_name,
        stt_provider, llm_model, tts_provider, metadata, status
@@ -283,7 +365,8 @@ async function createWebCall({
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, 'CREATED')
      ON CONFLICT (room_name) DO UPDATE
      SET agent_name = EXCLUDED.agent_name,
-         metadata = EXCLUDED.metadata;`,
+         metadata = EXCLUDED.metadata
+     RETURNING id;`,
     [
       data.room_name,
       data.agent_name || null,
@@ -311,9 +394,19 @@ async function createWebCall({
     );
   }
 
+  const sessionRowId = sessionRes.rows[0]?.id;
   return {
     ...data,
     channel_mode: modeParam,
+    table_number,
+    session_id: sessionRowId !== undefined && sessionRowId !== null ? String(sessionRowId) : null,
+    audio_config: {
+      noise_profile: audioConfig.noise_profile,
+      krisp_level: audioConfig.krisp_viva.level,
+      vad_activation_threshold: audioConfig.vad.activation_threshold,
+      min_interruption_words: audioConfig.vad.min_interruption_words,
+      browser_noise_suppression: audioConfig.client_proximity_gate.call_mode_browser_noise_suppression,
+    },
   };
 }
 

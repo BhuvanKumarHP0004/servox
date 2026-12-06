@@ -284,4 +284,252 @@ describe("Servox Core & API Smoke Suite", () => {
       await pool.query("DELETE FROM agent_sessions WHERE session_id = 'admin-audit:smoke-rag-session'");
     }
   });
+
+  it("wraps the AI agent in a Call Room with Conversational Memory Block and persists cross-turn signals", async () => {
+    const sid = `smoke-room-${Date.now()}`;
+    const pid = "smoke-guest-11";
+    try {
+      const turn1 = await reqJson("/api/v1/agent/chat", {
+        method: "POST",
+        body: JSON.stringify({
+          table_number: 11,
+          session_id: sid,
+          participant_identity: pid,
+          channel_mode: "call",
+          message: "Hi, we are unsure what's good, maybe low sugar options?",
+        }),
+      });
+      assert.equal(turn1.status, 200);
+      assert.ok(turn1.body.call_room);
+      assert.ok(turn1.body.call_room.playbook_tactics_used.length >= 1);
+      assert.equal(turn1.body.memory_block.signals.group_size, "GROUP");
+      assert.ok(turn1.body.memory_block.signals.dietary_notes.includes("low_sugar"));
+
+      const turn2 = await reqJson("/api/v1/agent/chat", {
+        method: "POST",
+        body: JSON.stringify({
+          table_number: 11,
+          session_id: sid,
+          participant_identity: pid,
+          channel_mode: "call",
+          message: "Okay give me one filter coffee",
+        }),
+      });
+      assert.equal(turn2.status, 200);
+      assert.ok(turn2.body.spoken_feedback.length > 10);
+      assert.ok(turn2.body.memory_block.rolling_summary.includes("GROUP"));
+      assert.ok(Array.isArray(turn2.body.call_room.cart_gaps.missing_groups));
+
+      const memBySess = await reqJson(`/api/v1/agent/memory/${sid}`);
+      assert.equal(memBySess.status, 200);
+      assert.ok(memBySess.body.summary.length > 10);
+      assert.ok(memBySess.body.memory_block.signals.dietary_notes.includes("low_sugar"));
+
+      const memByTable = await reqJson("/api/v1/agent/memory/table/11");
+      assert.equal(memByTable.status, 200);
+      assert.ok(memByTable.body.guest_memory_blocks.length >= 1);
+
+      const adminBlocks = await reqJson("/api/v1/admin/memory-blocks?limit=10");
+      assert.equal(adminBlocks.status, 200);
+      assert.ok(adminBlocks.body.memory_blocks.some((b) => b.participant_identity === pid));
+
+      const webhook = await reqJson("/api/v1/heykoala/webhook?table_number=11&mode=call", {
+        method: "POST",
+        body: JSON.stringify({ participant_identity: pid }),
+      });
+      assert.equal(webhook.status, 200);
+      assert.ok(webhook.body.system_prompt.includes("Featured Venue Offers"));
+      assert.ok(webhook.body.system_prompt.includes("Guest Conversational Memory Block"));
+    } finally {
+      await reqJson(`/api/v1/agent/memory/${sid}`, { method: "DELETE" });
+      await pool.query("DELETE FROM agent_sessions WHERE session_id = $1", [sid]);
+      await pool.query("DELETE FROM guest_memory_blocks WHERE participant_identity = $1", [pid]);
+    }
+  });
+
+  it("supports admin venue customization, playbook editing, offers CRUD, and custom menu upload", async () => {
+    const profileBefore = await reqJson("/api/v1/admin/customization/profile");
+    assert.equal(profileBefore.status, 200);
+    assert.equal(profileBefore.body.playbook_rules_count >= 50, true);
+
+    const playbookList = await reqJson("/api/v1/admin/customization/playbook?section=UPSELL");
+    assert.equal(playbookList.status, 200);
+    assert.equal(playbookList.body.count, 12);
+
+    const testDishName = "Smoke Truffle Croissant";
+    const testOfferTitle = "Smoke Hotel Croissant Combo";
+    const origVenue = profileBefore.body.profile;
+    try {
+      const upload = await reqJson("/api/v1/admin/customization/menu-upload", {
+        method: "POST",
+        body: JSON.stringify({
+          mode: "upsert",
+          venue_name: "Smoke Test Grand Hotel",
+          cuisine_focus: "Bakery & Artisanal Coffee",
+          custom_questions: ["Would you prefer a freshly baked croissant with your brew?"],
+          items: [
+            {
+              name: testDishName,
+              category: "Bakery",
+              price_inr: 180,
+              stock_qty: 20,
+              aliases: ["smoke croissant"],
+            },
+          ],
+          offers: [
+            {
+              title: testOfferTitle,
+              offer_type: "COMBO",
+              trigger_category: "Bakery",
+              discount_inr: 30,
+              pitch_script: "Pair our Smoke Truffle Croissant with Filter Coffee to save INR 30!",
+            },
+          ],
+        }),
+      });
+      assert.equal(upload.status, 201);
+      assert.equal(upload.body.items_imported, 1);
+      assert.equal(upload.body.offers_generated, 1);
+      assert.equal(upload.body.profile.venue_name, "Smoke Test Grand Hotel");
+
+      const offers = await reqJson("/api/v1/admin/customization/offers?active_only=true");
+      assert.equal(offers.status, 200);
+      assert.ok(offers.body.offers.some((o) => o.title === testOfferTitle));
+    } finally {
+      await reqJson("/api/v1/admin/customization/profile", {
+        method: "PUT",
+        body: JSON.stringify({
+          venue_name: origVenue.venue_name,
+          venue_type: origVenue.venue_type,
+          cuisine_focus: origVenue.cuisine_focus,
+          custom_questions: origVenue.custom_questions,
+        }),
+      });
+      await pool.query("DELETE FROM venue_offers WHERE title = $1", [testOfferTitle]);
+      await pool.query("DELETE FROM menu_items WHERE name = $1", [testDishName]);
+      await pool.query("DELETE FROM menu_uploads WHERE venue_name = 'Smoke Test Grand Hotel'");
+      await pool.query("DELETE FROM audit_documents WHERE title LIKE '%Smoke Truffle Croissant%'");
+    }
+  });
+
+  it("hardens HeyKoala noise/VAD profiles, exposes /api/v1/health/audio-config, and enforces Proximity & Semantic Chatter filtering", async () => {
+    const audioHealth = await reqJson("/api/v1/health/audio-config");
+    assert.equal(audioHealth.status, 200);
+    assert.equal(audioHealth.body.default_noise_profile, "loud_venue");
+    assert.equal(audioHealth.body.servox_noise_profile, "loud_venue");
+    assert.equal(audioHealth.body.profiles.normal.vad.min_interruption_words, 1);
+    assert.equal(audioHealth.body.profiles.loud_venue.krisp_viva.level, 95);
+    assert.equal(audioHealth.body.profiles.extreme.vad.activation_threshold, 0.75);
+    assert.equal(audioHealth.body.krisp_viva.level, 95);
+    assert.equal(audioHealth.body.vad.activation_threshold, 0.68);
+    assert.equal(audioHealth.body.vad.min_interruption_words, 2);
+
+    const extremeHealth = await reqJson("/api/v1/health/audio-config?noise_profile=extreme");
+    assert.equal(extremeHealth.status, 200);
+    assert.equal(extremeHealth.body.krisp_viva.level, 100);
+    assert.equal(extremeHealth.body.vad.activation_threshold, 0.75);
+
+    const hook = await reqJson("/api/v1/heykoala/webhook?mode=call&table_number=9&noise_profile=loud_venue", {
+      method: "POST",
+      body: "{}",
+    });
+    assert.equal(hook.status, 200);
+    assert.equal(hook.body.vad_config.activation_threshold, 0.68);
+    assert.equal(hook.body.vad_config.min_interruption_words, 2);
+    assert.ok(hook.body.system_prompt.includes("NOISE & PROACTIVE AUDIO GUARDRAIL"));
+
+    const roomName = `smoke-room-prof-${Date.now()}`;
+    try {
+      await pool.query(
+        `INSERT INTO voice_call_sessions (room_name, table_number, participant_identity, participant_name, metadata, status)
+         VALUES ($1, 9, 'smoke-prof', 'Guest', '{"noise_profile":"extreme"}'::jsonb, 'CREATED');`,
+        [roomName]
+      );
+      const roomHook = await reqJson("/api/v1/heykoala/webhook?mode=call", {
+        method: "POST",
+        body: JSON.stringify({ room_name: roomName }),
+      });
+      assert.equal(roomHook.status, 200);
+      assert.equal(roomHook.body.vad_config.activation_threshold, 0.75);
+      assert.equal(roomHook.body.vad_config.min_interruption_words, 2);
+    } finally {
+      await pool.query("DELETE FROM voice_call_sessions WHERE room_name = $1", [roomName]);
+    }
+
+    const gateMod = require("../src/audio/proximityVoiceGate.ts");
+    assert.equal(gateMod.CALL_MODE_AUDIO_CONSTRAINTS.noiseSuppression, false);
+    assert.equal(gateMod.DEFAULT_CALL_AUDIO_CONFIG.noise_profile, "loud_venue");
+    assert.equal(gateMod.DEFAULT_CALL_AUDIO_CONFIG.browser_noise_suppression, false);
+    assert.deepEqual(gateMod.buildCallModeAudioConstraints(undefined), {
+      echoCancellation: true,
+      autoGainControl: true,
+      noiseSuppression: false,
+    });
+    assert.deepEqual(gateMod.buildCallModeAudioConstraints({ browser_noise_suppression: true }), {
+      echoCancellation: true,
+      autoGainControl: true,
+      noiseSuppression: true,
+    });
+    assert.equal(gateMod.resolveKrispLevelForProfile("extreme"), 100);
+    assert.equal(gateMod.formatNoiseProfileLabel("loud_venue"), "Loud");
+    assert.equal(gateMod.PROXIMITY_GATE_DEFAULTS.proximityThresholdDb, -38);
+    const loudFrame = gateMod.calculateRmsAndDb(new Float32Array([0.1, -0.1, 0.1, -0.1]));
+    const quietFrame = gateMod.calculateRmsAndDb(new Float32Array([0.0005, -0.0005, 0.0005, -0.0005]));
+    assert.ok(loudFrame.dbFs > -38);
+    assert.ok(quietFrame.dbFs < -38);
+
+    const gate = new gateMod.ProximityVoiceGate({ proximityThresholdDb: -38, failOpen: true });
+    gate.destroy();
+
+    const sid = `smoke-noise-${Date.now()}`;
+    try {
+      for (const chatter of ["um", "...", "[inaudible]", "thank you.", "yes", "hello"]) {
+        const res = await reqJson("/api/v1/web-voice/input", {
+          method: "POST",
+          body: JSON.stringify({ table_number: 9, session_id: sid, transcript: chatter }),
+        });
+        assert.equal(res.status, 200);
+        assert.equal(res.body.ignored, true);
+        assert.equal(res.body.reason, "ambient_noise");
+      }
+
+      const agentChatter = await reqJson("/api/v1/agent/chat", {
+        method: "POST",
+        body: JSON.stringify({ table_number: 9, session_id: sid, message: "hmm" }),
+      });
+      assert.equal(agentChatter.status, 200);
+      assert.equal(agentChatter.body.ignored, true);
+      assert.equal(agentChatter.body.reason, "ambient_noise");
+
+      // Confirm zero DB pollution for ignored ambient noise
+      const msgCountRes = await pool.query(
+        "SELECT COUNT(*)::int AS cnt FROM agent_chat_messages WHERE session_id = $1",
+        [sid]
+      );
+      assert.equal(msgCountRes.rows[0].cnt, 0);
+
+      // Context-aware exception: create a pending order draft, then short "haan" / "yes" is allowed
+      const realTurn = await reqJson("/api/v1/web-voice/input", {
+        method: "POST",
+        body: JSON.stringify({
+          table_number: 9,
+          session_id: sid,
+          transcript: "one masala dosa",
+        }),
+      });
+      assert.equal(realTurn.status, 200);
+      assert.ok(!realTurn.body.ignored);
+
+      const confirmShort = await reqJson("/api/v1/web-voice/input", {
+        method: "POST",
+        body: JSON.stringify({ table_number: 9, session_id: sid, transcript: "haan" }),
+      });
+      assert.equal(confirmShort.status, 200);
+      assert.ok(!confirmShort.body.ignored);
+    } finally {
+      await reqJson(`/api/v1/agent/memory/${sid}`, { method: "DELETE" });
+      await pool.query("DELETE FROM agent_sessions WHERE session_id = $1", [sid]);
+      await pool.query("DELETE FROM guest_memory_blocks WHERE table_number = 9 AND last_session_id = $1", [sid]);
+    }
+  });
 });
