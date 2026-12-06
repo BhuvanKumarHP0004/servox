@@ -21,6 +21,9 @@ export interface TableData {
   lastServedAt: number | null;
   billAmount: number | null;
   vacant: boolean;
+  serveTaskIds?: number[];
+  billTaskIds?: number[];
+  readyOrderIds?: number[];
 }
 
 export interface ToastItem {

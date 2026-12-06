@@ -1,11 +1,21 @@
-import React, { createContext, useContext, useEffect, useMemo, useReducer } from 'react';
-import { Category, Dish, INITIAL_MENU } from '../data/menu';
+import React, { createContext, useContext, useEffect, useMemo, useReducer, useRef } from 'react';
+import { Category, Dish, INITIAL_MENU, mergeBackendMenuWithCurated } from '../data/menu';
 import { LanguageMode, VoiceActionResult, VoiceState } from '../data/demoScript';
+import { CallAudioConfig, NoiseProfileName } from '../../../audio/proximityVoiceGate';
+import {
+  fetchBackendMenu,
+  getQueryTableNumber,
+  subscribeSseEvents,
+} from '../../lib/servoxApi';
 
 export interface ServoxState {
+  tableNumber: number;
   language: LanguageMode;
   detectedAutoLang: string;
   voiceState: VoiceState;
+  noiseProfile: NoiseProfileName;
+  activeAudioConfig: CallAudioConfig | null;
+  isLiveCallActive: boolean;
   liveTranscript: string;
   spokenReply: string | null;
   cart: Record<string, number>;
@@ -27,9 +37,13 @@ export interface ServoxState {
 }
 
 export type ServoxAction =
+  | { type: 'SET_TABLE_NUMBER'; tableNumber: number }
+  | { type: 'SYNC_MENU_ITEMS'; items: Dish[] }
   | { type: 'SET_LANGUAGE'; language: LanguageMode }
   | { type: 'SET_DETECTED_LANG'; label: string }
   | { type: 'SET_VOICE_STATE'; voiceState: VoiceState }
+  | { type: 'SET_NOISE_PROFILE'; profile: NoiseProfileName }
+  | { type: 'SET_CALL_AUDIO_CONFIG'; audioConfig: CallAudioConfig | null; active: boolean }
   | { type: 'SET_TRANSCRIPT'; text: string }
   | { type: 'SET_REPLY'; text: string | null }
   | { type: 'UPDATE_CART'; dishId: string; delta: number }
@@ -51,9 +65,13 @@ export type ServoxAction =
   | { type: 'LIVE_TICK_AVAILABILITY' };
 
 const initialState: ServoxState = {
+  tableNumber: getQueryTableNumber(4),
   language: 'auto',
   detectedAutoLang: 'EN',
   voiceState: 'idle',
+  noiseProfile: 'loud_venue',
+  activeAudioConfig: null,
+  isLiveCallActive: false,
   liveTranscript: '',
   spokenReply: null,
   cart: {},
@@ -86,6 +104,12 @@ function pushRecent(existing: string[], ids: string[]): string[] {
 
 function servoxReducer(state: ServoxState, action: ServoxAction): ServoxState {
   switch (action.type) {
+    case 'SET_TABLE_NUMBER':
+      return { ...state, tableNumber: action.tableNumber };
+
+    case 'SYNC_MENU_ITEMS':
+      return { ...state, menuItems: action.items };
+
     case 'SET_LANGUAGE':
       return { ...state, language: action.language };
 
@@ -94,6 +118,16 @@ function servoxReducer(state: ServoxState, action: ServoxAction): ServoxState {
 
     case 'SET_VOICE_STATE':
       return { ...state, voiceState: action.voiceState };
+
+    case 'SET_NOISE_PROFILE':
+      return { ...state, noiseProfile: action.profile };
+
+    case 'SET_CALL_AUDIO_CONFIG':
+      return {
+        ...state,
+        activeAudioConfig: action.audioConfig,
+        isLiveCallActive: action.active,
+      };
 
     case 'SET_TRANSCRIPT':
       return { ...state, liveTranscript: action.text };
@@ -298,13 +332,50 @@ const inrFormatter = new Intl.NumberFormat('en-IN');
 
 export function ServoxProvider({ children }: { children: React.ReactNode }) {
   const [state, dispatch] = useReducer(servoxReducer, initialState);
+  const tableNumberRef = useRef(state.tableNumber);
+  tableNumberRef.current = state.tableNumber;
 
-  // Live availability tick every 17 seconds
+  // Hydrate menu from live backend and refresh on Kitchen SSE events (86 toggle / order confirmed / settled)
   useEffect(() => {
-    const id = window.setInterval(() => {
-      dispatch({ type: 'LIVE_TICK_AVAILABILITY' });
-    }, 17000);
-    return () => window.clearInterval(id);
+    let active = true;
+
+    const syncMenu = async () => {
+      try {
+        const res = await fetchBackendMenu();
+        if (!active || !Array.isArray(res.menu)) return;
+        dispatch({
+          type: 'SYNC_MENU_ITEMS',
+          items: mergeBackendMenuWithCurated(res.menu, INITIAL_MENU),
+        });
+      } catch {
+        // Offline / fallback mode retains INITIAL_MENU
+      }
+    };
+
+    void syncMenu();
+    const unsubscribe = subscribeSseEvents('/api/v1/kitchen/stream', {
+      menu_86_toggled: () => {
+        void syncMenu();
+      },
+      order_confirmed: () => {
+        void syncMenu();
+      },
+      table_settled: (payload) => {
+        const settledTable =
+          payload && typeof payload === 'object' && 'table_number' in payload
+            ? Number((payload as { table_number: unknown }).table_number)
+            : null;
+        if (settledTable === tableNumberRef.current) {
+          dispatch({ type: 'CLEAR_CART' });
+        }
+        void syncMenu();
+      },
+    });
+
+    return () => {
+      active = false;
+      unsubscribe();
+    };
   }, []);
 
   // Auto-clear medallion caption after 3.2 seconds

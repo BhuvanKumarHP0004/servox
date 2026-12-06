@@ -11,34 +11,42 @@ const {
   getSessionState,
   updateSessionState,
 } = require("./postgresMemory");
+const {
+  analyzeTurnSignals,
+  getConversationalMemoryBlock,
+  persistConversationalTurn,
+} = require("./conversationalMemory");
+const {
+  assembleCallRoomContext,
+  enhanceFallbackReplyWithRoom,
+} = require("./callRoomManager");
 const { buildServoxTools } = require("./tools");
+const { evaluateTranscriptActionability } = require("../utils/semanticNoiseFilter.ts");
 
-function buildSystemPrompt({ tableNumber, channelMode, candidates, sessionState }) {
-  const candidateLines = candidates
-    .map(
-      (c) =>
-        `ID ${c.id}: ${c.name} (${c.category}, INR ${c.price_inr}, stock=${c.stock_qty}, available=${c.in_stock}) - Aliases: [${(c.aliases || []).join(", ")}]`
-    )
-    .join("\n");
+function resolveAgentSessionId({ sessionId = null, callRoomName = null, tableNumber = 7 }) {
+  return sessionId || (callRoomName ? `call-${callRoomName}` : `table-${tableNumber}`);
+}
 
-  const stateJson = sessionState?.state ? JSON.stringify(sessionState.state) : "{}";
-  const channelDesc =
-    channelMode === "web-voice"
-      ? "Channel: Web Voice Interface (HeyKoala STT input -> visual/structured UI response)."
-      : "Channel: Live Voice Call (HeyKoala STT + TTS audio response).";
-
-  return [
-    `You are Servox, an autonomous AI restaurant concierge for Table ${tableNumber}.`,
-    channelDesc,
-    "Use the provided tools to orchestrate all three restaurant workflows:",
-    "1. Kitchen: verify live menu stock, manage draft items in memory/cache, confirm orders, and check order status.",
-    "2. Waiter: dispatch a waiter via call_waiter for water refills, cutlery, table assistance, or bill requests.",
-    "3. Bill/Admin: fetch itemized 5% GST table bills via get_table_bill.",
-    "Never invent menu IDs or prices outside the catalog. Resolve regional aliases accurately.",
-    `Current cached session state: ${stateJson}`,
-    "Candidate menu items pre-filtered for this turn:",
-    candidateLines,
-  ].join("\n\n");
+async function loadTranscriptFilterContext({ sessionId, tableNumber = 7, callRoomName = null }) {
+  const resolvedSessionId = resolveAgentSessionId({ sessionId, callRoomName, tableNumber });
+  try {
+    const memory = new CachedPostgresChatMessageHistory({
+      sessionId: resolvedSessionId,
+      tableNumber,
+      callRoomName,
+    });
+    const [sessionState, messages] = await Promise.all([
+      getSessionState(resolvedSessionId),
+      memory.getMessages(),
+    ]);
+    const lastAiMsg = [...messages].reverse().find((m) => m._getType() === "ai");
+    return {
+      sessionState,
+      lastAssistantMessage: lastAiMsg ? extractTextContent(lastAiMsg.content) : null,
+    };
+  } catch {
+    return {};
+  }
 }
 
 function extractTextContent(content) {
@@ -101,12 +109,36 @@ async function runServoxAgent({
   tableNumber = 7,
   sessionId = null,
   callRoomName = null,
+  participantIdentity = null,
   channelMode = "web-voice",
   autoConfirm = false,
 }) {
   const cleanTranscript = String(transcript || "").trim();
-  const resolvedSessionId =
-    sessionId || (callRoomName ? `call-${callRoomName}` : `table-${tableNumber}`);
+  const resolvedSessionId = resolveAgentSessionId({ sessionId, callRoomName, tableNumber });
+
+  const filterContext = await loadTranscriptFilterContext({
+    sessionId: resolvedSessionId,
+    tableNumber,
+    callRoomName,
+  });
+  const actionability = evaluateTranscriptActionability(cleanTranscript, filterContext);
+  if (!actionability.actionable) {
+    console.info(
+      `[servox][noise-filter] Ignored ambient chatter on ${channelMode} session=${resolvedSessionId} table=${tableNumber} subreason=${actionability.subreason}`
+    );
+    return {
+      ignored: true,
+      reason: actionability.reason || "ambient_noise",
+      subreason: actionability.subreason,
+      session_id: resolvedSessionId,
+      channel_mode: channelMode,
+      table_number: tableNumber,
+      transcript: cleanTranscript,
+      items: [],
+      spoken_feedback: "",
+      engine: "noise-filter",
+    };
+  }
 
   const memory = new CachedPostgresChatMessageHistory({
     sessionId: resolvedSessionId,
@@ -114,29 +146,47 @@ async function runServoxAgent({
     callRoomName,
   });
 
-  if (!cleanTranscript) {
-    return {
-      session_id: resolvedSessionId,
-      channel_mode: channelMode,
-      table_number: tableNumber,
-      transcript: "",
-      items: [],
-      notes: "No order received.",
-      spoken_feedback: "Please let me know what you would like to order.",
-      engine: "none",
-    };
-  }
-
-  const [fullMenu, historyMessages, sessionState] = await Promise.all([
+  const [fullMenu, historyMessages, sessionState, memoryBlock] = await Promise.all([
     listMenu({ onlyAvailable: false }),
     memory.getMessages(),
     getSessionState(resolvedSessionId),
+    getConversationalMemoryBlock({
+      sessionId: resolvedSessionId,
+      tableNumber,
+      participantIdentity,
+    }),
   ]);
 
   const candidates = selectCandidateMenu(cleanTranscript, fullMenu);
   const deterministic = parseTranscript(cleanTranscript, tableNumber, fullMenu);
+  const detectedSignals = analyzeTurnSignals(
+    cleanTranscript,
+    memoryBlock.signals || {},
+    deterministic.items
+  );
 
-  let aiReply = deterministic.spoken_feedback;
+  const callRoom = await assembleCallRoomContext({
+    sessionId: resolvedSessionId,
+    tableNumber,
+    participantIdentity,
+    callRoomName,
+    channelMode,
+    transcript: cleanTranscript,
+    fullMenu,
+    candidates,
+    parsedItems: deterministic.items,
+    memoryBlock,
+    sessionState,
+    signals: detectedSignals,
+    historyCount: historyMessages.length,
+  });
+
+  let aiReply = enhanceFallbackReplyWithRoom({
+    baseReply: deterministic.spoken_feedback,
+    roomContext: callRoom,
+    signals: detectedSignals,
+    parsedItems: deterministic.items,
+  });
   let engine = "deterministic-fallback";
   let agentError = null;
   let serviceActions = {};
@@ -157,19 +207,17 @@ async function runServoxAgent({
         sessionId: resolvedSessionId,
         defaultTableNumber: tableNumber,
         callRoomName,
+        participantIdentity,
       });
 
-      const prompt = buildSystemPrompt({
-        tableNumber,
-        channelMode,
-        candidates,
-        sessionState,
+      const agent = createReactAgent({
+        llm,
+        tools,
+        prompt: callRoom.roomSystemPrompt,
       });
-
-      const agent = createReactAgent({ llm, tools, prompt });
       const result = await agent.invoke({
         messages: [
-          ...historyMessages.slice(-12),
+          ...historyMessages.slice(-10),
           new HumanMessage(
             autoConfirm
               ? `${cleanTranscript}\n(Guest requested immediate confirmation if items are in stock.)`
@@ -219,6 +267,19 @@ async function runServoxAgent({
     { tableNumber, callRoomName }
   );
 
+  const persistedMemory = await persistConversationalTurn({
+    sessionId: resolvedSessionId,
+    tableNumber,
+    participantIdentity,
+    callRoomName,
+    userText: cleanTranscript,
+    assistantText: aiReply,
+    detectedSignals,
+    mentionedItems: deterministic.items,
+    pitchedOfferTitle: callRoom.recommended_offer?.title || null,
+    roomStage: callRoom.stage,
+  });
+
   const latestState = await getSessionState(resolvedSessionId);
 
   return {
@@ -233,10 +294,31 @@ async function runServoxAgent({
     ...(Object.keys(serviceActions).length > 0 ? { actions: serviceActions } : {}),
     ...(agentError ? { fallback_reason: agentError } : {}),
     session_state: latestState?.state || {},
+    memory_block: {
+      rolling_summary: persistedMemory.rolling_summary,
+      ...(persistedMemory.memory_block || {}),
+    },
+    call_room: {
+      stage: callRoom.stage,
+      time_slot: callRoom.time_slot,
+      venue_name: callRoom.venue_profile.venue_name,
+      cart_gaps: callRoom.cart_gaps,
+      recommended_offer: callRoom.recommended_offer
+        ? {
+            id: callRoom.recommended_offer.id,
+            title: callRoom.recommended_offer.title,
+            offer_type: callRoom.recommended_offer.offer_type,
+          }
+        : null,
+      playbook_tactics_used: callRoom.playbook_tactics_used,
+      resource_budget: callRoom.resource_budget,
+    },
     memory_turns: historyMessages.length + 2,
   };
 }
 
 module.exports = {
   runServoxAgent,
+  loadTranscriptFilterContext,
+  resolveAgentSessionId,
 };
