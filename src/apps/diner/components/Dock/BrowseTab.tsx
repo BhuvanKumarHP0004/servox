@@ -29,7 +29,7 @@ export const BrowseTab = forwardRef<HTMLButtonElement, BrowseTabProps>(
         />
 
         <div className="flex items-start gap-1.5 pr-2">
-          <MenuBookIcon className="w-4 h-4 text-diner-diner-saffron shrink-0 mt-0.5" />
+          <MenuBookIcon className="w-4 h-4 text-diner-saffron shrink-0 mt-0.5" />
           <span className="font-sans font-semibold text-[11px] leading-[1.18] text-ink">
             Browse Visual Menu
           </span>

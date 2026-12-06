@@ -56,7 +56,7 @@ export function MicButton({ voiceState, onToggle }: MicButtonProps) {
             aria-hidden="true"
             animate={{ scale: [1, 1.32], opacity: [0.55, 0] }}
             transition={{ duration: 1.15, delay: 0.45, repeat: Infinity, ease: 'easeOut' }}
-            className="absolute inset-0 rounded-full border-2 border-diner-diner-saffron pointer-events-none"
+            className="absolute inset-0 rounded-full border-2 border-diner-saffron pointer-events-none"
           />
         </>
       )}

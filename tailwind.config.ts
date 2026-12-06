@@ -5,36 +5,49 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        alabaster: '#FAF6F0',
-        linen: '#F3ECE1',
-        tamarind: '#1E1612',
-        ink: '#1E1612',
+        // Core Sunlit Terracotta & Tactile Roasting Ledger tokens
+        linen: '#F6F1E9',
+        slip: '#FFFDF9',
+        ink: '#231712',
+        clay: '#C85A32',
+        sage: '#4A6B53',
+        gold: '#F5A623',
         brass: '#B8893B',
+        // Legacy compatibility keys for sibling files
+        alabaster: '#F6F1E9',
+        tamarind: '#231712',
         'brass-light': '#DFC07A',
         turmeric: '#F5A623',
         'turmeric-wash': '#FFF8E6',
-        saffron: '#D9381E',
+        saffron: '#C85A32',
         'saffron-wash': '#FDECE8',
-        'diner-saffron': '#E85D24',
-        'diner-paper': '#FAF6F0',
+        'diner-saffron': '#C85A32',
+        'diner-paper': '#F6F1E9',
         'diner-paper-raised': '#FFFDF9',
         'indigo-kot': '#3B52A2',
         'indigo-wash': '#EBF0FF',
-        cardamom: '#2A7B4F',
-        'cardamom-deep': '#1D5838',
-        'cardamom-wash': '#EDF7ED',
+        cardamom: '#4A6B53',
+        'cardamom-deep': '#35503D',
+        'cardamom-wash': '#EDF4EE',
         paper: '#FFFDF9',
         'paper-edge': '#E6DDD0',
         cream: '#FFFDF9',
         'cream-edge': '#E6DDD0',
         sepia: '#D9CBB4',
-        chili: '#C23B1E',
+        chili: '#C85A32',
       },
       fontFamily: {
         serif: [
           'Fraunces',
-          '"Noto Sans Kannada"',
-          '"Noto Sans Tamil"',
+          '"Noto Serif Kannada"',
+          '"Noto Serif Tamil"',
+          'Georgia',
+          'serif',
+        ],
+        display: [
+          'Fraunces',
+          '"Noto Serif Kannada"',
+          '"Noto Serif Tamil"',
           'Georgia',
           'serif',
         ],
@@ -46,13 +59,14 @@ const config: Config = {
         ],
       },
       boxShadow: {
+        slip:
+          '0 1px 2px rgba(35,23,18,0.06), 0 6px 14px -4px rgba(35,23,18,0.11), 0 16px 32px -12px rgba(35,23,18,0.12)',
+        'slip-lifted':
+          '0 2px 4px rgba(35,23,18,0.07), 0 12px 24px -6px rgba(35,23,18,0.15), 0 24px 44px -14px rgba(35,23,18,0.16)',
         paper:
-          '0 2px 6px rgba(30,22,18,0.10), 0 12px 28px -8px rgba(30,22,18,0.14), inset 0 1px 0 rgba(255,253,249,0.9)',
+          '0 1px 2px rgba(35,23,18,0.06), 0 6px 14px -4px rgba(35,23,18,0.11)',
         'paper-lifted':
-          '0 4px 10px rgba(30,22,18,0.10), 0 22px 42px -12px rgba(30,22,18,0.20), inset 0 1px 0 rgba(255,253,249,0.95)',
-        orb: '0 10px 28px -4px rgba(232,93,36,0.42), 0 4px 12px rgba(30,22,18,0.16), inset 0 2px 4px rgba(255,253,249,0.65)',
-        brass:
-          '0 8px 20px -4px rgba(184,137,59,0.42), 0 2px 6px rgba(30,22,18,0.14), inset 0 1px 2px rgba(255,253,249,0.75)',
+          '0 2px 4px rgba(35,23,18,0.07), 0 12px 24px -6px rgba(35,23,18,0.15)',
       },
       screens: {
         wide: '1700px',

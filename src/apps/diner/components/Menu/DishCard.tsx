@@ -67,26 +67,26 @@ export const DishCard = forwardRef<HTMLElement, DishCardProps>(function DishCard
         damping: 24,
         delay: Math.min(index * 0.03, 0.18),
       }}
-      className={`group relative overflow-visible pt-2 pb-3 px-3 border transition-shadow even:mt-8 ${shapeClass} ${
+      className={`group relative overflow-visible pt-2.5 pb-3 px-3 border transition-shadow ${shapeClass} ${
         soldOut
           ? 'bg-sepia/35 border-ink/15 shadow-paper'
           : 'bg-diner-paper-raised border-brass/30 shadow-paper hover:shadow-paper-lifted'
       } ${
         highlighted
-          ? 'ring-2 ring-diner-diner-saffron border-diner-diner-saffron shadow-paper-lifted'
+          ? 'ring-2 ring-diner-saffron border-diner-saffron shadow-paper-lifted'
           : ''
       }`}
     >
       {/* Sold out stamped ink badge */}
       {soldOut && <SoldOutStamp />}
 
-      {/* 1. Circular top-down dish photo breaking out past top edge */}
-      <div className="flex justify-center -mt-12 mb-2.5">
+      {/* 1. Large hero cafe-dish photo (significantly larger than description) */}
+      <div className="relative mb-2.5">
         <motion.div
-          whileHover={soldOut ? undefined : { rotate: 4, y: -3 }}
-          whileTap={soldOut ? undefined : { scale: 0.97 }}
+          whileHover={soldOut ? undefined : { scale: 1.02, y: -2 }}
+          whileTap={soldOut ? undefined : { scale: 0.98 }}
           transition={{ type: 'spring', stiffness: 260, damping: 20 }}
-          className={`rounded-full p-1 bg-diner-paper-raised border shadow-paper ${
+          className={`overflow-hidden rounded-[14px] p-1 bg-diner-paper-raised border shadow-paper ${
             soldOut ? 'border-sepia' : 'border-brass/55'
           }`}
         >
@@ -95,11 +95,81 @@ export const DishCard = forwardRef<HTMLElement, DishCardProps>(function DishCard
             fallbackUrls={dish.fallbackImageUrls}
             alt={dish.imageAlt}
             dishName={dish.name}
-            size={116}
+            fillWidth
+            height={162}
             soldOut={soldOut}
-            className="rounded-full"
+            className="rounded-[10px]"
           />
         </motion.div>
+
+        {/* Attractive flickering Best Seller / Chef's Special / Fast Moving badge */}
+        {!soldOut && dish.spotlight && (
+          <motion.div
+            animate={
+              dish.spotlight === 'best-seller'
+                ? {
+                    scale: [1, 1.05, 1, 1.03, 1],
+                    boxShadow: [
+                      '0 2px 8px rgba(245,166,35,0.35)',
+                      '0 0 18px rgba(245,166,35,0.85)',
+                      '0 2px 8px rgba(245,166,35,0.35)',
+                      '0 0 14px rgba(184,137,59,0.75)',
+                      '0 2px 8px rgba(245,166,35,0.35)',
+                    ],
+                  }
+                : dish.spotlight === 'chefs-special'
+                  ? {
+                      scale: [1, 1.045, 1, 1.03, 1],
+                      boxShadow: [
+                        '0 2px 8px rgba(232,93,36,0.35)',
+                        '0 0 20px rgba(232,93,36,0.88)',
+                        '0 2px 8px rgba(232,93,36,0.35)',
+                        '0 0 14px rgba(245,166,35,0.72)',
+                        '0 2px 8px rgba(232,93,36,0.35)',
+                      ],
+                    }
+                  : {
+                      scale: [1, 1.05, 1, 1.035, 1],
+                      boxShadow: [
+                        '0 2px 8px rgba(42,123,79,0.32)',
+                        '0 0 18px rgba(42,123,79,0.82)',
+                        '0 2px 8px rgba(42,123,79,0.32)',
+                        '0 0 14px rgba(245,166,35,0.6)',
+                        '0 2px 8px rgba(42,123,79,0.32)',
+                      ],
+                    }
+            }
+            transition={{
+              duration: 1.45,
+              times: [0, 0.18, 0.36, 0.54, 1],
+              repeat: Infinity,
+              ease: 'easeInOut',
+            }}
+            className={`absolute left-2.5 top-2.5 z-10 inline-flex items-center gap-1.5 overflow-hidden rounded-full border px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.07em] ${
+              dish.spotlight === 'best-seller'
+                ? 'border-brass bg-turmeric text-ink'
+                : dish.spotlight === 'chefs-special'
+                  ? 'border-brass-light bg-diner-saffron text-diner-paper'
+                  : 'border-brass-light/80 bg-cardamom text-diner-paper'
+            }`}
+          >
+            {/* Shimmer sheen sweep */}
+            <motion.span
+              aria-hidden="true"
+              animate={{ x: ['-120%', '180%'] }}
+              transition={{ duration: 2.1, repeat: Infinity, ease: 'easeInOut', repeatDelay: 0.6 }}
+              className="pointer-events-none absolute inset-y-0 w-7 -skew-x-12 bg-diner-paper/35"
+            />
+            <span className="relative z-10 inline-flex items-center gap-1">
+              <span className="h-1.5 w-1.5 rounded-full bg-current animate-ping" />
+              {dish.spotlight === 'best-seller'
+                ? 'Best Seller'
+                : dish.spotlight === 'chefs-special'
+                  ? "Chef's Special"
+                  : 'Fast Moving'}
+            </span>
+          </motion.div>
+        )}
       </div>
 
       {/* 2. Category & Dietary Tag + 3. Rating Badge */}

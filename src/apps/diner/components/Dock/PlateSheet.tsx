@@ -28,6 +28,10 @@ export function PlateSheet() {
     })
     .filter((x): x is NonNullable<typeof x> => x !== null);
 
+  const specialPriceDishes = state.menuItems
+    .filter((d) => d.originalPrice && d.originalPrice > d.price && d.availability.status !== 'soldout')
+    .slice(0, 3);
+
   const cgst = Math.round(cartTotal * 0.025);
   const sgst = Math.round(cartTotal * 0.025);
   const grandTotal = cartTotal + cgst + sgst;
@@ -70,7 +74,7 @@ export function PlateSheet() {
               className="flex items-center justify-between gap-2 text-[9.5px] font-sans font-bold tracking-[0.12em] uppercase text-brass pb-2 border-b border-dashed border-brass/40 whitespace-nowrap"
             >
               <span className="inline-flex items-center gap-1.5">
-                <ReceiptIcon className="w-3.5 h-3.5 text-diner-diner-saffron shrink-0" />
+                <ReceiptIcon className="w-3.5 h-3.5 text-diner-saffron shrink-0" />
                 Servox Bistro • Table 04
               </span>
               <span>Bill #SVX-408</span>
@@ -171,6 +175,52 @@ export function PlateSheet() {
               )}
             </div>
 
+            {/* Special Prices (replaces Recommendations with cut-down prices) */}
+            {specialPriceDishes.length > 0 && (
+              <div className="mt-2 pt-2.5 pb-1.5 border-t border-dashed border-brass/50">
+                <div className="flex items-center justify-between mb-1.5">
+                  <span className="font-serif font-bold text-sm text-ink">
+                    Special Prices
+                  </span>
+                  <span className="px-2 py-0.5 rounded-full bg-turmeric/20 border border-brass/40 text-[9.5px] font-bold uppercase tracking-wider text-ink">
+                    Table Offer
+                  </span>
+                </div>
+                <div className="space-y-1.5">
+                  {specialPriceDishes.map((dish) => (
+                    <div
+                      key={`sp-${dish.id}`}
+                      className="flex items-center justify-between gap-2 rounded-xl border border-brass/30 bg-diner-paper px-2.5 py-1.5"
+                    >
+                      <div className="min-w-0 flex items-center gap-1.5">
+                        <DietaryMark veg={dish.veg} className="w-3 h-3 shrink-0" />
+                        <span className="font-serif font-semibold text-xs text-ink truncate">
+                          {dish.name}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span className="text-[11px] tabular-price line-through text-ink/45">
+                          ₹{inr.format(dish.originalPrice!)}
+                        </span>
+                        <span className="text-xs font-extrabold tabular-price text-cardamom">
+                          ₹{inr.format(dish.price)}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            dispatch({ type: 'UPDATE_CART', dishId: dish.id, delta: 1 })
+                          }
+                          className="min-h-[28px] px-2.5 py-0.5 rounded-full bg-diner-saffron text-diner-paper text-[11px] font-bold active:scale-95 transition-transform"
+                        >
+                          + Add
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {/* Bill Breakdown (Subtotal, CGST, SGST, Grand Total) — always shown in bill format */}
             <div className="mt-2 pt-2.5 pb-2 border-t border-dashed border-brass/50 space-y-1 text-xs font-sans">
               <div className="flex items-center justify-between text-ink/75">
@@ -204,7 +254,7 @@ export function PlateSheet() {
                     dispatch({ type: 'SET_PLATE_SHEET_OPEN', open: false });
                     dispatch({ type: 'SET_DRAWER_OPEN', open: true });
                   }}
-                  className="w-full min-h-[44px] px-5 py-2.5 rounded-full bg-diner-diner-saffron text-diner-paper font-sans font-semibold text-sm shadow-orb active:scale-95 transition-transform"
+                  className="w-full min-h-[44px] px-5 py-2.5 rounded-full bg-diner-saffron text-diner-paper font-sans font-semibold text-sm shadow-orb active:scale-95 transition-transform"
                 >
                   Browse Visual Menu to Add Dishes
                 </button>
@@ -220,7 +270,7 @@ export function PlateSheet() {
                   <button
                     type="button"
                     onClick={() => triggerStamp('Bill requested!')}
-                    className="flex-1 min-h-[44px] px-5 py-2.5 rounded-full bg-diner-diner-saffron text-diner-paper font-sans font-semibold text-sm shadow-orb active:scale-95 transition-transform"
+                    className="flex-1 min-h-[44px] px-5 py-2.5 rounded-full bg-diner-saffron text-diner-paper font-sans font-semibold text-sm shadow-orb active:scale-95 transition-transform"
                   >
                     Request Final Bill
                   </button>
@@ -237,7 +287,7 @@ export function PlateSheet() {
                   <button
                     type="button"
                     onClick={() => triggerStamp('Order sent!')}
-                    className="flex-1 min-h-[44px] px-5 py-2.5 rounded-full bg-diner-diner-saffron text-diner-paper font-sans font-semibold text-sm shadow-orb active:scale-95 transition-transform"
+                    className="flex-1 min-h-[44px] px-5 py-2.5 rounded-full bg-diner-saffron text-diner-paper font-sans font-semibold text-sm shadow-orb active:scale-95 transition-transform"
                   >
                     Send to Kitchen
                   </button>

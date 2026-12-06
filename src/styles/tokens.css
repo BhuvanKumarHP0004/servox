@@ -1,0 +1,111 @@
+:root {
+  color-scheme: light;
+  --linen: #F6F1E9;
+  --slip: #FFFDF9;
+  --ink: #231712;
+  --clay: #C85A32;
+  --sage: #4A6B53;
+  --gold: #F5A623;
+  --brass: #B8893B;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--linen);
+  color: var(--ink);
+  font-family: 'Plus Jakarta Sans', 'Noto Sans Kannada', 'Noto Sans Tamil', sans-serif;
+  color-scheme: light;
+  overflow-x: clip;
+}
+
+*:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.font-display-serif {
+  font-family: 'Fraunces', 'Noto Serif Kannada', 'Noto Serif Tamil', Georgia, serif;
+  font-optical-sizing: auto;
+  font-variation-settings: 'SOFT' 60, 'WONK' 1;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Tactile cream slip with inner 1px brass-at-20% hairline & subtle paper curl */
+.tactile-slip {
+  background-color: var(--slip);
+  box-shadow:
+    0 1px 2px rgba(35, 23, 18, 0.06),
+    0 6px 14px -4px rgba(35, 23, 18, 0.11),
+    0 16px 32px -12px rgba(35, 23, 18, 0.12),
+    inset 0 0 0 1px rgba(184, 137, 59, 0.22);
+}
+
+/* Subtle secondary grain inside cotton-paper slips */
+.tactile-slip-grain {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='sg'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0.25 0 0 0 0 0.18 0 0 0 0 0.12 0 0 0 0.045 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23sg)'/%3E%3C/svg%3E");
+}
+
+/* Tiny corner paper-curl highlight */
+.paper-curl-corner::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: 14px;
+  height: 14px;
+  pointer-events: none;
+  background: linear-gradient(135deg, transparent 48%, rgba(184, 137, 59, 0.16) 50%, rgba(255, 253, 249, 0.95) 55%, rgba(230, 221, 208, 0.65) 100%);
+  border-top-left-radius: 4px;
+}
+
+/* Folded corner origami tab for Browse Visual Menu */
+.folded-paper-tab {
+  position: relative;
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%);
+}
+.folded-paper-flap {
+  clip-path: polygon(0 0, 0 100%, 100% 100%);
+}
+
+/* Scalloped perforated ticket stub via radial-gradient CSS masks */
+.perforated-stub {
+  -webkit-mask-image:
+    radial-gradient(circle at 0 6px, transparent 3.8px, #000 4.3px),
+    radial-gradient(circle at 100% 6px, transparent 3.8px, #000 4.3px);
+  -webkit-mask-size: 100% 12px, 100% 12px;
+  -webkit-mask-position: left top, right top;
+  -webkit-mask-repeat: repeat-y, repeat-y;
+  -webkit-mask-composite: source-in;
+  mask-image:
+    radial-gradient(circle at 0 6px, transparent 3.8px, #000 4.3px),
+    radial-gradient(circle at 100% 6px, transparent 3.8px, #000 4.3px);
+  mask-size: 100% 12px, 100% 12px;
+  mask-position: left top, right top;
+  mask-repeat: repeat-y, repeat-y;
+  mask-composite: intersect;
+}
+
+/* Torn deckle top border wrapper (rendered via SVG strip, never masks drawer body) */
+.torn-top-edge {
+  border-top-left-radius: 14px;
+  border-top-right-radius: 14px;
+}
+
+/* Hide scrollbars cleanly where horizontal ribbons scroll */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

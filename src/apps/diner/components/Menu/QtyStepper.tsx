@@ -42,9 +42,9 @@ export function QtyStepper({
         <button
           type="button"
           onClick={onSimilarViaVoice}
-          className="min-h-[36px] px-2.5 py-1.5 rounded-full border border-brass/70 bg-diner-paper-raised/90 text-ink text-[10.5px] font-semibold inline-flex items-center gap-1 hover:border-diner-diner-saffron active:scale-95 transition whitespace-nowrap"
+          className="min-h-[36px] px-2.5 py-1.5 rounded-full border border-brass/70 bg-diner-paper-raised/90 text-ink text-[10.5px] font-semibold inline-flex items-center gap-1 hover:border-diner-saffron active:scale-95 transition whitespace-nowrap"
         >
-          <MicIcon className="w-3 h-3 text-diner-diner-saffron shrink-0" />
+          <MicIcon className="w-3 h-3 text-diner-saffron shrink-0" />
           <span>Similar via Voice</span>
         </button>
       </div>
@@ -72,7 +72,7 @@ export function QtyStepper({
               animate={{ x: pt.x, y: pt.y, scale: 0.2, opacity: 0 }}
               transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
               className={`absolute w-1.5 h-1.5 rounded-full ${
-                i % 2 === 0 ? 'bg-turmeric' : 'bg-diner-diner-saffron'
+                i % 2 === 0 ? 'bg-turmeric' : 'bg-diner-saffron'
               }`}
             />
           ))}

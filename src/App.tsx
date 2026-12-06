@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { BillingDeskApp } from './apps/billing/BillingDeskApp';
-import { DinerApp } from './apps/diner/DinerApp';
+import { DinerAppV2 } from './apps/diner/DinerAppV2';
 import { KitchenApp } from './apps/kitchen/KitchenApp';
 import { PortalApp, type ServoxRoute } from './apps/PortalApp';
 import { WaiterApp } from './apps/waiter/WaiterApp';
@@ -39,9 +39,9 @@ export default function App() {
     if (route === '/') {
       document.title = 'Servox • All Interfaces';
     } else if (route === '/diner') {
-      document.title = 'Servox • Diner Voice Menu';
+      document.title = 'Servox Café • Table 04';
     } else if (route === '/billing') {
-      document.title = 'Servox • Cashier Desk';
+      document.title = 'Servox • Cashier & Billing Ledger';
     }
   }, [route]);
 
@@ -57,7 +57,7 @@ export default function App() {
   return (
     <>
       {route === '/' && <PortalApp onNavigate={navigate} />}
-      {route === '/diner' && <DinerApp />}
+      {route === '/diner' && <DinerAppV2 />}
       {route === '/kitchen' && <KitchenApp />}
       {route === '/waiter' && <WaiterApp />}
       {route === '/billing' && <BillingDeskApp />}

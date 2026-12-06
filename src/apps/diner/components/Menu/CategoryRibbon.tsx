@@ -99,10 +99,10 @@ export function CategoryRibbon({
                   animate={{ opacity: 1, scale: 1 }}
                   exit={{ opacity: 0, scale: 0.85 }}
                   onClick={() => onRemoveVoiceFilter(tag)}
-                  className="min-h-[30px] inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-diner-diner-saffron/12 border border-diner-diner-saffron/45 text-[11px] font-semibold text-ink"
+                  className="min-h-[30px] inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-diner-saffron/12 border border-diner-saffron/45 text-[11px] font-semibold text-ink"
                 >
                   <span>{tag}</span>
-                  <CloseIcon className="w-3 h-3 text-diner-diner-saffron" />
+                  <CloseIcon className="w-3 h-3 text-diner-saffron" />
                 </motion.button>
               ))}
             </div>

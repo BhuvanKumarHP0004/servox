@@ -7,6 +7,8 @@ interface DishImageProps {
   dishName: string;
   className?: string;
   size?: number;
+  fillWidth?: boolean;
+  height?: number;
   soldOut?: boolean;
 }
 
@@ -17,6 +19,8 @@ export function DishImage({
   dishName,
   className = '',
   size = 132,
+  fillWidth = false,
+  height,
   soldOut = false,
 }: DishImageProps) {
   const candidates = useMemo(() => [src, ...fallbackUrls], [src, fallbackUrls]);
@@ -59,9 +63,13 @@ export function DishImage({
 
   const initial = dishName.trim().charAt(0).toUpperCase() || 'S';
 
+  const boxStyle = fillWidth
+    ? { width: '100%', height: height ?? 164 }
+    : { width: size, height: height ?? size };
+
   return (
     <div
-      style={{ width: size, height: size }}
+      style={boxStyle}
       className={`relative overflow-hidden bg-turmeric/15 ${className}`}
     >
       {/* Warm sepia-turmeric shimmer while loading (never gray) */}

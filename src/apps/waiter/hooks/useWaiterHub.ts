@@ -157,12 +157,12 @@ export function useWaiterHub() {
       type: 'SET_STATE',
       tableId: 8,
       state: 'bill',
-      billAmount: 1440,
+      billAmount: 1365,
       restoreItems,
       covers: currentT8 && currentT8.covers > 0 ? currentT8.covers : 4,
       seatedAt: currentT8?.seatedAt ?? seededT8.seatedAt ?? Date.now(),
     });
-    pushToast(8, `Table 08 • Bill generated (${formatINR(1440)})`);
+    pushToast(8, `Table 08 • Bill generated (${formatINR(1365)})`);
   }, [clearTableVoiceTimers, pushToast]);
 
   const triggerMockVoiceOrder = useCallback(() => {

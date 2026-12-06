@@ -82,7 +82,7 @@ export function PolaroidTicket({
         <button
           type="button"
           onClick={onAcceptSuggestion}
-          className="mt-1.5 w-full min-h-[28px] rounded-full bg-diner-diner-saffron text-diner-paper text-[10.5px] font-bold tracking-wide shadow-sm active:scale-95 transition-transform"
+          className="mt-1.5 w-full min-h-[28px] rounded-full bg-diner-saffron text-diner-paper text-[10.5px] font-bold tracking-wide shadow-sm active:scale-95 transition-transform"
         >
           + Add ₹{dish.price}
         </button>
@@ -92,7 +92,7 @@ export function PolaroidTicket({
             type="button"
             aria-label={`Remove one ${dish.name}`}
             onClick={onDecrement}
-            className="w-6 h-6 rounded-full border border-brass/40 bg-diner-paper flex items-center justify-center text-ink hover:border-diner-diner-saffron active:scale-90 transition"
+            className="w-6 h-6 rounded-full border border-brass/40 bg-diner-paper flex items-center justify-center text-ink hover:border-diner-saffron active:scale-90 transition"
           >
             <MinusIcon className="w-2.5 h-2.5" />
           </button>
@@ -103,7 +103,7 @@ export function PolaroidTicket({
             type="button"
             aria-label={`Add one ${dish.name}`}
             onClick={onIncrement}
-            className="w-6 h-6 rounded-full border border-brass/40 bg-diner-paper flex items-center justify-center text-ink hover:border-diner-diner-saffron active:scale-90 transition"
+            className="w-6 h-6 rounded-full border border-brass/40 bg-diner-paper flex items-center justify-center text-ink hover:border-diner-saffron active:scale-90 transition"
           >
             <PlusIcon className="w-2.5 h-2.5" />
           </button>

@@ -3,9 +3,9 @@ export type TableStatus = 'clear' | 'ordering' | 'placed';
 export type DishModifier =
   | 'Less Spicy'
   | 'Extra Spicy'
-  | 'No Onion'
-  | 'Jain'
-  | 'Vegan';
+  | 'Gluten-Free'
+  | 'Vegan'
+  | 'Extra Cheese';
 
 export interface OrderItem {
   id: string;

@@ -1,627 +1,407 @@
 [
   {
+    "id": 1,
     "name": "Filter Coffee",
     "category": "Beverages",
     "price_inr": 40.0,
     "stock_qty": 50,
-    "aliases": [
-      "kaapi",
-      "filter coffee",
-      "madras coffee",
-      "hot coffee",
-      "coffee"
-    ],
-    "id": 1,
-    "in_stock": true
+    "in_stock": true,
+    "aliases": ["kaapi", "filter coffee", "madras coffee", "hot coffee", "coffee"]
   },
   {
-    "name": "Masala Tea",
-    "category": "Beverages",
-    "price_inr": 30.0,
-    "stock_qty": 60,
-    "aliases": [
-      "chai",
-      "tea",
-      "hot tea",
-      "cutting chai",
-      "masala chai",
-      "ginger tea",
-      "chaha"
-    ],
     "id": 2,
-    "in_stock": true
-  },
-  {
-    "name": "Badam Milk",
-    "category": "Beverages",
-    "price_inr": 60.0,
-    "stock_qty": 40,
-    "aliases": [
-      "badam drink",
-      "almond milk",
-      "hot badam milk",
-      "badam paal",
-      "badam milk"
-    ],
-    "id": 3,
-    "in_stock": true
-  },
-  {
-    "name": "Buttermilk",
+    "name": "Masala Chai",
     "category": "Beverages",
     "price_inr": 35.0,
-    "stock_qty": 50,
-    "aliases": [
-      "chaas",
-      "majjige",
-      "moru",
-      "spiced buttermilk",
-      "masala majjige",
-      "butter milk",
-      "cold buttermilk"
-    ],
-    "id": 4,
-    "in_stock": true
+    "stock_qty": 60,
+    "in_stock": true,
+    "aliases": ["chai", "tea", "masala tea", "cutting chai", "ginger tea", "chaha"]
   },
   {
+    "id": 3,
+    "name": "Badam Milk",
+    "category": "Beverages",
+    "price_inr": 65.0,
+    "stock_qty": 40,
+    "in_stock": true,
+    "aliases": ["badam drink", "almond milk", "hot badam milk", "badam paal", "badam milk"]
+  },
+  {
+    "id": 4,
+    "name": "Cold Coffee",
+    "category": "Beverages",
+    "price_inr": 110.0,
+    "stock_qty": 45,
+    "in_stock": true,
+    "aliases": ["iced kaapi", "iced coffee", "cold coffee", "frappe", "kaapi shake"]
+  },
+  {
+    "id": 5,
     "name": "Cappuccino",
     "category": "Beverages",
-    "price_inr": 90.0,
+    "price_inr": 120.0,
     "stock_qty": 35,
-    "aliases": [
-      "cappuccino coffee",
-      "cappuccino",
-      "latte",
-      "espresso",
-      "cold coffee"
-    ],
-    "id": 5,
-    "in_stock": true
+    "in_stock": true,
+    "aliases": ["cappuccino", "cappuccino coffee", "latte", "espresso", "flat white"]
   },
   {
-    "name": "Sweet Lassi",
-    "category": "Beverages",
-    "price_inr": 70.0,
-    "stock_qty": 30,
-    "aliases": [
-      "lassi",
-      "sweet lassi",
-      "punjabi lassi",
-      "mango lassi"
-    ],
     "id": 6,
-    "in_stock": true
+    "name": "Mango Lassi",
+    "category": "Beverages",
+    "price_inr": 95.0,
+    "stock_qty": 30,
+    "in_stock": true,
+    "aliases": ["lassi", "mango lassi", "sweet lassi", "punjabi lassi"]
   },
   {
+    "id": 7,
     "name": "Masala Dosa",
     "category": "South Indian",
     "price_inr": 110.0,
     "stock_qty": 45,
-    "aliases": [
-      "masala dose",
-      "crispy dosa",
-      "masala roast",
-      "potato dosa"
-    ],
-    "id": 7,
-    "in_stock": true
+    "in_stock": true,
+    "aliases": ["masala dose", "dose", "dosa", "crispy masala dosa"]
   },
   {
+    "id": 8,
     "name": "Plain Dosa",
     "category": "South Indian",
     "price_inr": 80.0,
     "stock_qty": 40,
-    "aliases": [
-      "plain dose",
-      "sada dosa",
-      "roast dosa",
-      "khali dosa"
-    ],
-    "id": 8,
-    "in_stock": true
+    "in_stock": true,
+    "aliases": ["plain dose", "sada dosa", "normal dosa", "plain dosa"]
   },
   {
-    "name": "Onion Dosa",
-    "category": "South Indian",
-    "price_inr": 100.0,
-    "stock_qty": 35,
-    "aliases": [
-      "onion dose",
-      "onion roast",
-      "eerulli dose",
-      "onion uttapam"
-    ],
     "id": 9,
-    "in_stock": true
+    "name": "Benne Onion Dosa",
+    "category": "South Indian",
+    "price_inr": 115.0,
+    "stock_qty": 35,
+    "in_stock": true,
+    "aliases": ["onion dosa", "onion dose", "benne dosa", "davanagere benne dosa"]
   },
   {
+    "id": 10,
     "name": "Ghee Roast Dosa",
     "category": "South Indian",
-    "price_inr": 130.0,
+    "price_inr": 135.0,
     "stock_qty": 30,
-    "aliases": [
-      "ghee roast",
-      "tuppa dose",
-      "ghee dosa",
-      "neyyappam"
-    ],
-    "id": 10,
-    "in_stock": true
+    "in_stock": true,
+    "aliases": ["ghee roast", "ghee dosa", "nei roast", "tuppa dose"]
   },
   {
+    "id": 11,
     "name": "Rava Dosa",
     "category": "South Indian",
-    "price_inr": 110.0,
+    "price_inr": 115.0,
     "stock_qty": 30,
-    "aliases": [
-      "rava roast",
-      "onion rava dosa",
-      "rava dose"
-    ],
-    "id": 11,
-    "in_stock": true
+    "in_stock": true,
+    "aliases": ["rava dose", "onion rava dosa", "crispy rava dosa", "rava dosa"]
   },
   {
+    "id": 12,
     "name": "Idli Sambar",
     "category": "South Indian",
-    "price_inr": 60.0,
+    "price_inr": 65.0,
     "stock_qty": 50,
-    "aliases": [
-      "idli",
-      "idly",
-      "iddly",
-      "steamed idli",
-      "idli sambar",
-      "two idlis",
-      "plate idli"
-    ],
-    "id": 12,
-    "in_stock": true
+    "in_stock": true,
+    "aliases": ["idli", "idli sambar", "steamed idli", "thatte idli"]
   },
   {
+    "id": 13,
     "name": "Medu Vada",
     "category": "South Indian",
-    "price_inr": 50.0,
+    "price_inr": 55.0,
     "stock_qty": 40,
-    "aliases": [
-      "vada",
-      "wada",
-      "crispy vada",
-      "medhu vada",
-      "sambar vada"
-    ],
-    "id": 13,
-    "in_stock": true
+    "in_stock": true,
+    "aliases": ["vada", "medu vada", "uddina vada", "sambar vada"]
   },
   {
+    "id": 14,
     "name": "Idli Vada Combo",
     "category": "South Indian",
     "price_inr": 95.0,
     "stock_qty": 35,
-    "aliases": [
-      "idli vada",
-      "combo",
-      "idli vada combo",
-      "one idli one vada"
-    ],
-    "id": 14,
-    "in_stock": true
+    "in_stock": true,
+    "aliases": ["idli vada", "idly vada", "idli vada combo", "breakfast combo"]
   },
   {
+    "id": 15,
     "name": "Poori Sagu",
     "category": "South Indian",
-    "price_inr": 90.0,
+    "price_inr": 95.0,
     "stock_qty": 35,
-    "aliases": [
-      "poori",
-      "puri",
-      "poori bhaji",
-      "puri sagu",
-      "poori masala"
-    ],
-    "id": 15,
-    "in_stock": true
+    "in_stock": true,
+    "aliases": ["poori", "puri", "poori bhaji", "puri sagu"]
   },
   {
+    "id": 16,
     "name": "Khara Bath",
     "category": "South Indian",
-    "price_inr": 55.0,
+    "price_inr": 60.0,
     "stock_qty": 30,
-    "aliases": [
-      "upma",
-      "uppittu",
-      "khara bath",
-      "kharabath",
-      "rava upma"
-    ],
-    "id": 16,
-    "in_stock": true
+    "in_stock": true,
+    "aliases": ["upma", "khara bath", "masala upma", "rava bath"]
   },
   {
+    "id": 17,
     "name": "Kesari Bath",
     "category": "South Indian",
-    "price_inr": 55.0,
+    "price_inr": 60.0,
     "stock_qty": 30,
-    "aliases": [
-      "kesaribath",
-      "kesari",
-      "sheera",
-      "sooji halwa"
-    ],
-    "id": 17,
-    "in_stock": true
+    "in_stock": true,
+    "aliases": ["sheera", "kesari bath", "sweet bath", "chow chow bath"]
   },
   {
-    "name": "Curd Rice",
-    "category": "South Indian",
-    "price_inr": 70.0,
-    "stock_qty": 30,
-    "aliases": [
-      "mosaranna",
-      "thayir sadam",
-      "dahi chawal",
-      "curd rice"
-    ],
     "id": 18,
-    "in_stock": true
+    "name": "Bisi Bele Bath",
+    "category": "South Indian",
+    "price_inr": 105.0,
+    "stock_qty": 30,
+    "in_stock": true,
+    "aliases": ["bisi bele bath", "bisibele", "karnataka rice bowl"]
   },
   {
-    "name": "Paneer Butter Masala",
-    "category": "Main Course",
-    "price_inr": 240.0,
-    "stock_qty": 30,
-    "aliases": [
-      "paneer makhani",
-      "butter paneer",
-      "paneer butter masala",
-      "paneer curry"
-    ],
     "id": 19,
-    "in_stock": true
+    "name": "Irani Bun Maska",
+    "category": "Cafe Bakery",
+    "price_inr": 75.0,
+    "stock_qty": 45,
+    "in_stock": true,
+    "aliases": ["bun maska", "irani bun", "maska bun", "jam bun"]
   },
   {
-    "name": "Palak Paneer",
-    "category": "Main Course",
-    "price_inr": 230.0,
-    "stock_qty": 25,
-    "aliases": [
-      "spinach paneer",
-      "saag paneer",
-      "palak paneer"
-    ],
     "id": 20,
-    "in_stock": true
+    "name": "Bombay Masala Sandwich",
+    "category": "Cafe Sandwiches",
+    "price_inr": 130.0,
+    "stock_qty": 40,
+    "in_stock": true,
+    "aliases": ["bombay sandwich", "grilled sandwich", "veg sandwich", "cheese sandwich"]
   },
   {
-    "name": "Kadai Paneer",
-    "category": "Main Course",
-    "price_inr": 240.0,
-    "stock_qty": 25,
-    "aliases": [
-      "spicy paneer",
-      "capsicum paneer",
-      "kadai paneer"
-    ],
     "id": 21,
-    "in_stock": true
-  },
-  {
-    "name": "Dal Makhani",
-    "category": "Main Course",
-    "price_inr": 200.0,
-    "stock_qty": 30,
-    "aliases": [
-      "black dal",
-      "makhani dal",
-      "dal makhani"
-    ],
-    "id": 22,
-    "in_stock": true
-  },
-  {
-    "name": "Dal Tadka",
-    "category": "Main Course",
-    "price_inr": 170.0,
-    "stock_qty": 35,
-    "aliases": [
-      "yellow dal",
-      "dal fry",
-      "dal tadka"
-    ],
-    "id": 23,
-    "in_stock": true
-  },
-  {
-    "name": "Mixed Veg Curry",
-    "category": "Main Course",
-    "price_inr": 190.0,
-    "stock_qty": 25,
-    "aliases": [
-      "veg curry",
-      "mixed veg",
-      "veg korma"
-    ],
-    "id": 24,
-    "in_stock": true
-  },
-  {
-    "name": "Chana Masala",
-    "category": "Main Course",
-    "price_inr": 180.0,
-    "stock_qty": 25,
-    "aliases": [
-      "chole",
-      "channa curry",
-      "chole masala"
-    ],
-    "id": 25,
-    "in_stock": true
-  },
-  {
-    "name": "Malabar Parota",
-    "category": "Breads",
-    "price_inr": 45.0,
-    "stock_qty": 50,
-    "aliases": [
-      "parota",
-      "parotta",
-      "porotta",
-      "kerala parotta",
-      "malabar parotta",
-      "layered parota"
-    ],
-    "id": 26,
-    "in_stock": true
-  },
-  {
-    "name": "Aloo Paratha",
-    "category": "Breads",
-    "price_inr": 90.0,
-    "stock_qty": 30,
-    "aliases": [
-      "alu paratha",
-      "stuffed paratha",
-      "potato paratha",
-      "aloo paratha"
-    ],
-    "id": 27,
-    "in_stock": true
-  },
-  {
-    "name": "Paneer Paratha",
-    "category": "Breads",
+    "name": "Cheese Chilli Toast",
+    "category": "Cafe Bakery",
     "price_inr": 120.0,
-    "stock_qty": 25,
-    "aliases": [
-      "stuffed paneer paratha",
-      "paneer paratha"
-    ],
-    "id": 28,
-    "in_stock": true
+    "stock_qty": 35,
+    "in_stock": true,
+    "aliases": ["chilli cheese toast", "garlic toast", "cheese toast"]
   },
   {
-    "name": "Garlic Naan",
-    "category": "Breads",
+    "id": 22,
+    "name": "Vada Pav",
+    "category": "Cafe Snacks",
     "price_inr": 65.0,
     "stock_qty": 50,
-    "aliases": [
-      "garlic bread",
-      "naan with garlic",
-      "garlic naan"
-    ],
-    "id": 29,
-    "in_stock": true
+    "in_stock": true,
+    "aliases": ["vada pav", "mumbai vada pav", "batata vada"]
   },
   {
-    "name": "Butter Naan",
-    "category": "Breads",
-    "price_inr": 55.0,
-    "stock_qty": 50,
-    "aliases": [
-      "plain naan",
-      "butter naan"
-    ],
-    "id": 30,
-    "in_stock": true
+    "id": 23,
+    "name": "Punjabi Samosa Duo",
+    "category": "Cafe Snacks",
+    "price_inr": 70.0,
+    "stock_qty": 45,
+    "in_stock": true,
+    "aliases": ["samosa", "punjabi samosa", "chai samosa", "aloo samosa"]
   },
   {
-    "name": "Tandoori Roti",
-    "category": "Breads",
-    "price_inr": 30.0,
-    "stock_qty": 60,
-    "aliases": [
-      "roti",
-      "butter roti",
-      "tandoori roti",
-      "tandoor roti"
-    ],
-    "id": 31,
-    "in_stock": true
-  },
-  {
-    "name": "Veg Biryani",
-    "category": "Rice",
-    "price_inr": 200.0,
+    "id": 24,
+    "name": "Paneer Tikka Panini",
+    "category": "Cafe Sandwiches",
+    "price_inr": 185.0,
     "stock_qty": 30,
-    "aliases": [
-      "vegetable biryani",
-      "dum veg biryani",
-      "veg biryani",
-      "veg pulao"
-    ],
-    "id": 32,
-    "in_stock": true
+    "in_stock": true,
+    "aliases": ["paneer sandwich", "paneer panini", "tandoori paneer sandwich"]
   },
   {
-    "name": "Paneer Biryani",
-    "category": "Rice",
-    "price_inr": 230.0,
+    "id": 25,
+    "name": "Butter Croissant",
+    "category": "Cafe Bakery",
+    "price_inr": 145.0,
+    "stock_qty": 28,
+    "in_stock": true,
+    "aliases": ["croissant", "flaky croissant", "truffle croissant"]
+  },
+  {
+    "id": 26,
+    "name": "Kheema Pav",
+    "category": "Cafe Bakery",
+    "price_inr": 210.0,
     "stock_qty": 25,
-    "aliases": [
-      "paneer dum biryani",
-      "paneer biryani"
-    ],
-    "id": 33,
-    "in_stock": true
+    "in_stock": true,
+    "aliases": ["keema pav", "mutton kheema pav", "masala pav"]
   },
   {
-    "name": "Jeera Rice",
-    "category": "Rice",
-    "price_inr": 150.0,
+    "id": 27,
+    "name": "Masala Omelette Toast",
+    "category": "Cafe Bakery",
+    "price_inr": 115.0,
     "stock_qty": 35,
-    "aliases": [
-      "cumin rice",
-      "jeera chawal",
-      "jeera rice"
-    ],
-    "id": 34,
-    "in_stock": true
+    "in_stock": true,
+    "aliases": ["omelette", "egg toast", "bun omelette"]
   },
   {
-    "name": "Veg Burger",
-    "category": "Fast Food",
-    "price_inr": 110.0,
-    "stock_qty": 30,
-    "aliases": [
-      "burger",
-      "veg burger",
-      "aloo tikki burger"
-    ],
-    "id": 35,
-    "in_stock": true
-  },
-  {
-    "name": "Cheese Burger",
-    "category": "Fast Food",
-    "price_inr": 130.0,
-    "stock_qty": 25,
-    "aliases": [
-      "cheese burger",
-      "veg cheese burger"
-    ],
-    "id": 36,
-    "in_stock": true
-  },
-  {
-    "name": "French Fries",
-    "category": "Fast Food",
+    "id": 28,
+    "name": "Pani Puri Platter",
+    "category": "Cafe Chaats",
     "price_inr": 90.0,
     "stock_qty": 40,
-    "aliases": [
-      "fries",
-      "potato fries",
-      "finger chips"
-    ],
-    "id": 37,
-    "in_stock": true
+    "in_stock": true,
+    "aliases": ["pani puri", "golgappa", "puchka"]
   },
   {
-    "name": "Veg Pizza",
-    "category": "Fast Food",
-    "price_inr": 220.0,
-    "stock_qty": 20,
-    "aliases": [
-      "pizza",
-      "cheese pizza",
-      "margherita",
-      "veg pizza"
-    ],
-    "id": 38,
-    "in_stock": true
+    "id": 29,
+    "name": "Dahi Papdi Chaat",
+    "category": "Cafe Chaats",
+    "price_inr": 115.0,
+    "stock_qty": 35,
+    "in_stock": true,
+    "aliases": ["papdi chaat", "dahi puri", "chaat"]
   },
   {
-    "name": "Veg Sandwich",
-    "category": "Fast Food",
+    "id": 30,
+    "name": "Aloo Tikki Chaat",
+    "category": "Cafe Chaats",
+    "price_inr": 105.0,
+    "stock_qty": 35,
+    "in_stock": true,
+    "aliases": ["aloo tikki", "ragda pattice", "tikki chaat"]
+  },
+  {
+    "id": 31,
+    "name": "Tadka Masala Maggi",
+    "category": "Cafe Bowls",
     "price_inr": 95.0,
-    "stock_qty": 30,
-    "aliases": [
-      "sandwich",
-      "grilled sandwich",
-      "cheese sandwich",
-      "veg sandwich"
-    ],
-    "id": 39,
-    "in_stock": true
+    "stock_qty": 50,
+    "in_stock": true,
+    "aliases": ["maggi", "masala maggi", "cheese maggi", "cafe maggi"]
   },
   {
-    "name": "Veg Fried Rice",
-    "category": "Indo-Chinese",
-    "price_inr": 170.0,
-    "stock_qty": 30,
-    "aliases": [
-      "fried rice",
-      "chinese fried rice",
-      "veg fried rice"
-    ],
-    "id": 40,
-    "in_stock": true
+    "id": 32,
+    "name": "Peri Peri Masala Fries",
+    "category": "Cafe Snacks",
+    "price_inr": 115.0,
+    "stock_qty": 45,
+    "in_stock": true,
+    "aliases": ["fries", "french fries", "masala fries", "peri peri fries"]
   },
   {
-    "name": "Hakka Noodles",
-    "category": "Indo-Chinese",
-    "price_inr": 170.0,
-    "stock_qty": 30,
-    "aliases": [
-      "noodles",
-      "veg noodles",
-      "chow mein",
-      "hakka noodles"
-    ],
-    "id": 41,
-    "in_stock": true
+    "id": 33,
+    "name": "Onion Pakoda Platter",
+    "category": "Cafe Snacks",
+    "price_inr": 85.0,
+    "stock_qty": 40,
+    "in_stock": true,
+    "aliases": ["pakoda", "kanda bhajiya", "onion bhaji", "pakora"]
   },
   {
+    "id": 34,
     "name": "Gobi Manchurian",
-    "category": "Indo-Chinese",
+    "category": "Cafe Bowls",
     "price_inr": 160.0,
     "stock_qty": 35,
-    "aliases": [
-      "gobi",
-      "cauliflower manchurian",
-      "gobi manchurian",
-      "dry gobi",
-      "gobi 65"
-    ],
-    "id": 42,
-    "in_stock": true
+    "in_stock": true,
+    "aliases": ["gobi", "gobi manchurian", "crispy gobi"]
   },
   {
+    "id": 35,
     "name": "Paneer Chilli",
-    "category": "Indo-Chinese",
-    "price_inr": 200.0,
-    "stock_qty": 25,
-    "aliases": [
-      "chilli paneer",
-      "dry chilli paneer",
-      "paneer manchurian"
-    ],
-    "id": 43,
-    "in_stock": true
-  },
-  {
-    "name": "Butter Chicken",
-    "category": "Main Course",
-    "price_inr": 340.0,
-    "stock_qty": 25,
-    "aliases": [
-      "murgh makhani",
-      "chicken makhani",
-      "butter chicken"
-    ],
-    "id": 44,
-    "in_stock": true
-  },
-  {
-    "name": "Chicken Biryani",
-    "category": "Rice",
-    "price_inr": 280.0,
+    "category": "Cafe Bowls",
+    "price_inr": 190.0,
     "stock_qty": 30,
-    "aliases": [
-      "murgh biryani",
-      "chicken dum biryani",
-      "chicken biryani"
-    ],
+    "in_stock": true,
+    "aliases": ["chilli paneer", "paneer chilli", "dry chilli paneer"]
+  },
+  {
+    "id": 36,
+    "name": "Poha & Sev Platter",
+    "category": "Cafe Breakfast",
+    "price_inr": 80.0,
+    "stock_qty": 35,
+    "in_stock": true,
+    "aliases": ["poha", "kanda poha", "indori poha"]
+  },
+  {
+    "id": 37,
+    "name": "Paneer Kathi Roll",
+    "category": "Cafe Wraps",
+    "price_inr": 175.0,
+    "stock_qty": 30,
+    "in_stock": true,
+    "aliases": ["paneer roll", "kathi roll", "frankie", "veg wrap"]
+  },
+  {
+    "id": 38,
+    "name": "Chicken Tikka Wrap",
+    "category": "Cafe Wraps",
+    "price_inr": 215.0,
+    "stock_qty": 30,
+    "in_stock": true,
+    "aliases": ["chicken roll", "chicken wrap", "chicken kathi roll"]
+  },
+  {
+    "id": 39,
+    "name": "Margherita Cafe Pizza",
+    "category": "Cafe Pizzas",
+    "price_inr": 230.0,
+    "stock_qty": 25,
+    "in_stock": true,
+    "aliases": ["pizza", "margherita", "cheese pizza", "veg pizza"]
+  },
+  {
+    "id": 40,
+    "name": "Tandoori Paneer Pizza",
+    "category": "Cafe Pizzas",
+    "price_inr": 265.0,
+    "stock_qty": 25,
+    "in_stock": true,
+    "aliases": ["paneer pizza", "tandoori pizza"]
+  },
+  {
+    "id": 41,
+    "name": "Pesto Penne Bowl",
+    "category": "Cafe Bowls",
+    "price_inr": 225.0,
+    "stock_qty": 25,
+    "in_stock": true,
+    "aliases": ["pasta", "pesto pasta", "white sauce pasta"]
+  },
+  {
+    "id": 42,
+    "name": "Gulab Jamun Cheesecake",
+    "category": "Cafe Desserts",
+    "price_inr": 185.0,
+    "stock_qty": 25,
+    "in_stock": true,
+    "aliases": ["cheesecake", "gulab jamun", "jamun cheesecake"]
+  },
+  {
+    "id": 43,
+    "name": "Warm Walnut Brownie",
+    "category": "Cafe Desserts",
+    "price_inr": 155.0,
+    "stock_qty": 30,
+    "in_stock": true,
+    "aliases": ["brownie", "chocolate brownie", "sizzling brownie"]
+  },
+  {
+    "id": 44,
+    "name": "Rasmalai Tres Leches",
+    "category": "Cafe Desserts",
+    "price_inr": 195.0,
+    "stock_qty": 25,
+    "in_stock": true,
+    "aliases": ["rasmalai", "tres leches", "milk cake"]
+  },
+  {
     "id": 45,
-    "in_stock": true
+    "name": "Dark Chocolate Mousse",
+    "category": "Cafe Desserts",
+    "price_inr": 165.0,
+    "stock_qty": 30,
+    "in_stock": true,
+    "aliases": ["chocolate mousse", "mousse", "dessert"]
   }
 ]

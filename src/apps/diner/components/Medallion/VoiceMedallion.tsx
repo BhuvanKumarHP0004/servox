@@ -65,7 +65,7 @@ export function VoiceMedallion({
             aria-hidden="true"
             animate={{ scale: [1, 1.48], opacity: [0.65, 0] }}
             transition={{ duration: 1.1, repeat: Infinity, ease: 'easeOut' }}
-            className="absolute inset-0 rounded-full border-2 border-diner-diner-saffron pointer-events-none"
+            className="absolute inset-0 rounded-full border-2 border-diner-saffron pointer-events-none"
           />
         )}
 

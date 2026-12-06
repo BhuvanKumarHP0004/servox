@@ -1,43 +1,82 @@
 import type { DishModifier, OrderItem, TableTicket } from '../types';
 
 export const MOCK_MENU = [
-  'Paneer Tikka',
-  'Butter Chicken',
-  'Dal Makhani',
-  'Garlic Naan',
-  'Butter Naan',
-  'Jeera Rice',
-  'Masala Dosa',
-  'Idli Sambar',
-  'Veg Biryani',
-  'Mango Lassi',
-  'Filter Coffee',
-  'Masala Chai',
+  'Cappuccino',
+  'Caramel Latte',
+  'Iced Americano',
+  'Cold Brew Coffee',
+  'Matcha Latte',
+  'Classic Cold Coffee',
+  'Hot Chocolate',
+  'Fresh Orange Juice',
+  'Berry Smoothie',
+  'Chamomile Tea',
+  'Avocado Toast',
+  'Eggs Benedict',
+  'Butter Croissant',
+  'Chocolate Croissant',
+  'Blueberry Pancakes',
+  'Belgian Waffles',
+  'Brioche French Toast',
+  'Cinnamon Roll',
+  'Granola Yogurt Bowl',
+  'Herb Cheese Omelette',
+  'Shakshuka Toast',
+  'Bagel & Cream Cheese',
+  'Club Sandwich',
+  'Grilled Cheese Panini',
+  'Pesto Chicken Panini',
+  'Caprese Focaccia',
+  'Smoked Salmon Bagel',
+  'Crispy Chicken Wrap',
+  'Mushroom Bruschetta',
+  'Truffle Parmesan Fries',
+  'Loaded Cafe Nachos',
+  'Classic Caesar Salad',
+  'Quinoa Avocado Bowl',
+  'Spinach Ricotta Quiche',
+  'Pesto Penne Pasta',
+  'Creamy Alfredo Pasta',
+  'Arrabbiata Rigatoni',
+  'Margherita Flatbread',
+  'Tiramisu Slice',
+  'New York Cheesecake',
+  'Warm Walnut Brownie',
+  'Dark Chocolate Mousse',
+  'Blueberry Muffin',
+  'Red Velvet Cupcake',
 ] as const;
 
 export const DISH_MODIFIERS: readonly DishModifier[] = [
   'Less Spicy',
   'Extra Spicy',
-  'No Onion',
-  'Jain',
+  'Gluten-Free',
   'Vegan',
+  'Extra Cheese',
 ] as const;
 
-const VEGETARIAN_DISHES = new Set<string>([
-  'Paneer Tikka',
-  'Dal Makhani',
-  'Garlic Naan',
-  'Butter Naan',
-  'Jeera Rice',
-  'Masala Dosa',
-  'Idli Sambar',
-  'Veg Biryani',
+const NON_VEG_DISHES = new Set<string>([
+  'Eggs Benedict',
+  'Herb Cheese Omelette',
+  'Shakshuka Toast',
+  'Club Sandwich',
+  'Pesto Chicken Panini',
+  'Smoked Salmon Bagel',
+  'Crispy Chicken Wrap',
+  'Classic Caesar Salad',
 ]);
 
 const BEVERAGE_DISHES = new Set<string>([
-  'Mango Lassi',
-  'Filter Coffee',
-  'Masala Chai',
+  'Cappuccino',
+  'Caramel Latte',
+  'Iced Americano',
+  'Cold Brew Coffee',
+  'Matcha Latte',
+  'Classic Cold Coffee',
+  'Hot Chocolate',
+  'Fresh Orange Juice',
+  'Berry Smoothie',
+  'Chamomile Tea',
 ]);
 
 export const TABLE_TILTS: readonly number[] = [
@@ -82,9 +121,9 @@ export function formatElapsedMinutes(minutes: number): string {
 function pickOptionalModifier(dishName: string): DishModifier | undefined {
   if (BEVERAGE_DISHES.has(dishName)) return undefined;
   if (Math.random() > 0.45) return undefined;
-  if (!VEGETARIAN_DISHES.has(dishName)) {
-    const meatSafe: DishModifier[] = ['Less Spicy', 'Extra Spicy', 'No Onion'];
-    return meatSafe[Math.floor(Math.random() * meatSafe.length)];
+  if (NON_VEG_DISHES.has(dishName)) {
+    const nonVegSafe: DishModifier[] = ['Less Spicy', 'Extra Spicy', 'Gluten-Free', 'Extra Cheese'];
+    return nonVegSafe[Math.floor(Math.random() * nonVegSafe.length)];
   }
   return DISH_MODIFIERS[Math.floor(Math.random() * DISH_MODIFIERS.length)];
 }
@@ -124,8 +163,8 @@ export function createInitialSeedTables(nowMs: number): {
       status: 'ordering',
       tiltDeg: TABLE_TILTS[1],
       items: [
-        { id: 'seed-t2-1', name: 'Masala Dosa', quantity: 2, modifier: 'Extra Spicy' },
-        { id: 'seed-t2-2', name: 'Masala Chai', quantity: 2 },
+        { id: 'seed-t2-1', name: 'Avocado Toast', quantity: 2, modifier: 'Gluten-Free' },
+        { id: 'seed-t2-2', name: 'Caramel Latte', quantity: 2 },
       ],
       orderedAt: null,
     },
@@ -137,9 +176,9 @@ export function createInitialSeedTables(nowMs: number): {
       tiltDeg: TABLE_TILTS[2],
       orderedAt: nowMs - 4 * 60_000,
       items: [
-        { id: 'seed-t3-1', name: 'Paneer Tikka', quantity: 2, modifier: 'Less Spicy' },
-        { id: 'seed-t3-2', name: 'Garlic Naan', quantity: 2 },
-        { id: 'seed-t3-3', name: 'Filter Coffee', quantity: 1 },
+        { id: 'seed-t3-1', name: 'Grilled Cheese Panini', quantity: 2, modifier: 'Extra Cheese' },
+        { id: 'seed-t3-2', name: 'Butter Croissant', quantity: 2 },
+        { id: 'seed-t3-3', name: 'Cappuccino', quantity: 1 },
       ],
     },
     {
@@ -159,10 +198,10 @@ export function createInitialSeedTables(nowMs: number): {
       tiltDeg: TABLE_TILTS[4],
       orderedAt: nowMs - 9 * 60_000,
       items: [
-        { id: 'seed-t5-1', name: 'Butter Chicken', quantity: 1 },
-        { id: 'seed-t5-2', name: 'Butter Naan', quantity: 3 },
-        { id: 'seed-t5-3', name: 'Jeera Rice', quantity: 1, modifier: 'No Onion' },
-        { id: 'seed-t5-4', name: 'Mango Lassi', quantity: 2 },
+        { id: 'seed-t5-1', name: 'Eggs Benedict', quantity: 1 },
+        { id: 'seed-t5-2', name: 'Margherita Flatbread', quantity: 1, modifier: 'Extra Spicy' },
+        { id: 'seed-t5-3', name: 'Truffle Parmesan Fries', quantity: 1 },
+        { id: 'seed-t5-4', name: 'Cold Brew Coffee', quantity: 2 },
       ],
     },
     {
@@ -182,9 +221,9 @@ export function createInitialSeedTables(nowMs: number): {
       tiltDeg: TABLE_TILTS[6],
       orderedAt: nowMs - 17 * 60_000,
       items: [
-        { id: 'seed-t7-1', name: 'Dal Makhani', quantity: 2, modifier: 'Jain' },
-        { id: 'seed-t7-2', name: 'Veg Biryani', quantity: 2, modifier: 'Extra Spicy' },
-        { id: 'seed-t7-3', name: 'Idli Sambar', quantity: 1 },
+        { id: 'seed-t7-1', name: 'Arrabbiata Rigatoni', quantity: 2, modifier: 'Vegan' },
+        { id: 'seed-t7-2', name: 'Crispy Chicken Wrap', quantity: 2, modifier: 'Less Spicy' },
+        { id: 'seed-t7-3', name: 'Blueberry Pancakes', quantity: 1 },
       ],
     },
     {

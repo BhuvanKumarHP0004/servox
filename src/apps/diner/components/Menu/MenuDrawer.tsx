@@ -213,13 +213,13 @@ export function MenuDrawer({ onSimilarViaVoice, returnFocusRef }: MenuDrawerProp
                       dispatch({ type: 'TOGGLE_AVAILABLE_ONLY', value: false });
                       dispatch({ type: 'CLEAR_VOICE_FILTERS' });
                     }}
-                    className="mt-4 min-h-[40px] px-4 py-1.5 rounded-full bg-diner-diner-saffron text-diner-paper text-xs font-semibold"
+                    className="mt-4 min-h-[40px] px-4 py-1.5 rounded-full bg-diner-saffron text-diner-paper text-xs font-semibold"
                   >
                     Reset Filters
                   </button>
                 </div>
               ) : (
-                <div className="grid grid-cols-2 gap-x-3.5 gap-y-16 items-start">
+                <div className="grid grid-cols-2 gap-3.5 items-stretch">
                   {filteredDishes.map((dish, idx) => (
                     <DishCard
                       key={dish.id}

@@ -62,7 +62,7 @@ export function LanguagePill() {
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -4 }}
                     transition={{ duration: 0.22 }}
-                    className="text-diner-diner-saffron font-semibold"
+                    className="text-diner-saffron font-semibold"
                   >
                     {activeAutoDisplay}
                   </motion.span>

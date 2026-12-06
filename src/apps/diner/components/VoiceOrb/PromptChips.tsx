@@ -34,7 +34,7 @@ export function PromptChips({
                 type="button"
                 whileTap={{ scale: 0.96 }}
                 onClick={() => onSelectScenario(chip.scenarioId)}
-                className={`min-h-[36px] px-3 py-1.5 bg-diner-paper-raised border border-brass/35 shadow-paper text-[11.5px] font-medium text-ink/85 hover:border-diner-diner-saffron/55 transition-colors paper-cut-c ${
+                className={`min-h-[36px] px-3 py-1.5 bg-diner-paper-raised border border-brass/35 shadow-paper text-[11.5px] font-medium text-ink/85 hover:border-diner-saffron/55 transition-colors paper-cut-c ${
                   SLIP_ROTATIONS[idx % SLIP_ROTATIONS.length]
                 }`}
               >

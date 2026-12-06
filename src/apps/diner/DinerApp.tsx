@@ -166,7 +166,7 @@ function ServoxShell() {
                     mode: 'plate',
                   })
                 }
-                className="px-3 py-1 rounded-full bg-turmeric/20 border border-brass/50 text-[11px] font-sans font-semibold text-ink hover:border-diner-diner-saffron active:scale-95 transition whitespace-nowrap"
+                className="px-3 py-1 rounded-full bg-turmeric/20 border border-brass/50 text-[11px] font-sans font-semibold text-ink hover:border-diner-saffron active:scale-95 transition whitespace-nowrap"
               >
                 +{extraDishCount} more on Your Plate
               </button>
@@ -181,9 +181,9 @@ function ServoxShell() {
                   mode: 'final-bill',
                 })
               }
-              className="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-diner-paper-raised border border-brass/45 shadow-paper text-xs font-sans font-semibold text-ink hover:border-diner-diner-saffron active:scale-95 transition whitespace-nowrap"
+              className="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-diner-paper-raised border border-brass/45 shadow-paper text-xs font-sans font-semibold text-ink hover:border-diner-saffron active:scale-95 transition whitespace-nowrap"
             >
-              <ReceiptIcon className="w-3.5 h-3.5 text-diner-diner-saffron shrink-0" />
+              <ReceiptIcon className="w-3.5 h-3.5 text-diner-saffron shrink-0" />
               <span>Get my final bill</span>
             </button>
           </div>
