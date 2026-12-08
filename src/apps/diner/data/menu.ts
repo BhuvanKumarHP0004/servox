@@ -1,3 +1,5 @@
+import type { ApiMenuItem } from '../../lib/servoxApi';
+
 export type Category = 'Starters' | 'Mains' | 'Breads' | 'Drinks & Sweets';
 
 export type Availability =
@@ -7,11 +9,13 @@ export type Availability =
 
 export interface Dish {
   id: string;
+  menuItemId?: number;
   name: string;
   category: Category;
   style: string;
   veg: boolean;
   price: number;
+  stockQty?: number;
   rating: number;
   ratingCount: number;
   heat: 0 | 1 | 2 | 3;
@@ -31,6 +35,123 @@ export const CATEGORIES: readonly ('All' | Category)[] = [
   'Breads',
   'Drinks & Sweets',
 ] as const;
+
+const CURATED_NAME_TO_DB_NAME: Record<string, string> = {
+  'hyderabadi chicken biryani': 'chicken biryani',
+  'madras filter coffee': 'filter coffee',
+  'masala chai': 'masala tea',
+  'mango lassi': 'sweet lassi',
+  'sambar vada': 'medu vada',
+  'laccha paratha': 'malabar parota',
+};
+
+const CATEGORY_FALLBACK_IMAGE: Record<Category, string> = {
+  Starters:
+    'https://images.unsplash.com/photo-1668236543090-82eba5ee5976?auto=format&fit=crop&w=600&h=600&q=80',
+  Mains:
+    'https://images.unsplash.com/photo-1631452180519-c014fe946bc7?auto=format&fit=crop&w=600&h=600&q=80',
+  Breads:
+    'https://plus.unsplash.com/premium_photo-1726790433701-83a46816bc91?auto=format&fit=crop&w=600&h=600&q=80',
+  'Drinks & Sweets':
+    'https://images.unsplash.com/photo-1758387941825-a6ecaec9c14d?auto=format&fit=crop&w=600&h=600&q=80',
+};
+
+export function mapBackendCategoryToDiner(rawCategory: string): Category {
+  const c = rawCategory.trim().toLowerCase();
+  if (c === 'beverages' || c === 'drinks & sweets' || c === 'desserts') {
+    return 'Drinks & Sweets';
+  }
+  if (c === 'breads') return 'Breads';
+  if (c === 'main course' || c === 'rice' || c === 'mains') return 'Mains';
+  return 'Starters';
+}
+
+function toAvailability(item: ApiMenuItem): Availability {
+  if (!item.is_available || item.stock_qty <= 0) {
+    return { status: 'soldout' };
+  }
+  if (item.stock_qty <= Math.max(1, item.low_stock_threshold ?? 5)) {
+    return { status: 'low', left: item.stock_qty };
+  }
+  return { status: 'ready', etaMin: item.prep_time_minutes || 10 };
+}
+
+function isVegName(name: string): boolean {
+  return !/\b(chicken|mutton|lamb|fish|prawn|egg|keema|meat)\b/i.test(name);
+}
+
+export function mergeBackendMenuWithCurated(
+  apiMenu: ApiMenuItem[],
+  curatedMenu: Dish[] = INITIAL_MENU
+): Dish[] {
+  if (!Array.isArray(apiMenu) || apiMenu.length === 0) {
+    return curatedMenu;
+  }
+
+  const byNormalizedName = new Map<string, ApiMenuItem>();
+  for (const row of apiMenu) {
+    byNormalizedName.set(row.name.trim().toLowerCase(), row);
+  }
+
+  const matchedDbIds = new Set<number>();
+
+  const enrichedCurated = curatedMenu.map((dish) => {
+    const key = dish.name.trim().toLowerCase();
+    const mappedKey = CURATED_NAME_TO_DB_NAME[key] ?? key;
+    const match =
+      byNormalizedName.get(key) ??
+      byNormalizedName.get(mappedKey) ??
+      apiMenu.find((row) =>
+        (row.aliases ?? []).some((a) => a.trim().toLowerCase() === key)
+      );
+
+    if (!match) return dish;
+    matchedDbIds.add(match.id);
+    return {
+      ...dish,
+      menuItemId: match.id,
+      price: match.price_inr,
+      stockQty: match.stock_qty,
+      availability: toAvailability(match),
+    };
+  });
+
+  const extraDbDishes: Dish[] = apiMenu
+    .filter((row) => !matchedDbIds.has(row.id))
+    .map((row) => {
+      const category = mapBackendCategoryToDiner(row.category);
+      const veg = isVegName(row.name);
+      const fallbackUrl = CATEGORY_FALLBACK_IMAGE[category];
+      return {
+        id: `db-${row.id}`,
+        menuItemId: row.id,
+        name: row.name,
+        category,
+        style: row.category.toUpperCase(),
+        veg,
+        price: row.price_inr,
+        stockQty: row.stock_qty,
+        rating: 4.7,
+        ratingCount: Math.max(40, (row.order_count ?? 0) + 65),
+        heat: veg ? 1 : 2,
+        description:
+          row.aliases && row.aliases.length > 0
+            ? `Prepared fresh to order • Known as ${row.aliases.slice(0, 2).join(', ')}.`
+            : `${row.category} specialty prepared fresh in the Servox kitchen.`,
+        imageUrl: fallbackUrl,
+        fallbackImageUrls: [fallbackUrl],
+        imageAlt: `${row.name} plated fresh at Servox`,
+        availability: toAvailability(row),
+        tags: [
+          veg ? 'veg' : 'non-veg',
+          category.toLowerCase(),
+          ...(row.aliases ?? []).slice(0, 2),
+        ],
+      };
+    });
+
+  return [...enrichedCurated, ...extraDbDishes];
+}
 
 export const INITIAL_MENU: Dish[] = [
   {

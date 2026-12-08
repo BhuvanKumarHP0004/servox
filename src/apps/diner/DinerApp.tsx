@@ -17,6 +17,10 @@ import { PlateSheet } from './components/Dock/PlateSheet';
 import { MenuDrawer } from './components/Menu/MenuDrawer';
 import { VoiceMedallion } from './components/Medallion/VoiceMedallion';
 import { ReceiptIcon } from './components/common/Icons';
+import {
+  formatNoiseProfileLabel,
+  resolveKrispLevelForProfile,
+} from '../../audio/proximityVoiceGate';
 
 function ServoxShell() {
   const { state, dispatch } = useServox();
@@ -130,7 +134,26 @@ function ServoxShell() {
           </motion.div>
 
           {/* Live Streaming Subtitles */}
-          <div className="relative z-10 w-full flex justify-center mt-1">
+          <div className="relative z-10 w-full flex flex-col items-center gap-1 mt-1">
+            {(state.isLiveCallActive || state.voiceState !== 'idle') && (
+              <div
+                aria-live="polite"
+                className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-diner-paper-raised/90 border border-brass/35 text-[10px] font-sans font-semibold text-ink/75 shadow-paper"
+              >
+                <span
+                  aria-hidden="true"
+                  className={`w-1.5 h-1.5 rounded-full ${
+                    state.isLiveCallActive ? 'bg-cardamom' : 'bg-diner-saffron'
+                  }`}
+                />
+                <span>
+                  Krisp{' '}
+                  {state.activeAudioConfig?.krisp_level ??
+                    resolveKrispLevelForProfile(state.noiseProfile)}{' '}
+                  • {formatNoiseProfileLabel(state.activeAudioConfig?.noise_profile ?? state.noiseProfile)}
+                </span>
+              </div>
+            )}
             <LiveSubtitle
               language={state.language}
               voiceState={state.voiceState}
@@ -200,7 +223,22 @@ function ServoxShell() {
           />
 
           {!state.drawerOpen ? (
-            <MicButton voiceState={state.voiceState} onToggle={voice.toggleVoice} />
+            <MicButton
+              voiceState={state.voiceState}
+              onToggle={voice.toggleVoice}
+              noiseProfile={state.noiseProfile}
+              onSelectNoiseProfile={(profile) =>
+                dispatch({ type: 'SET_NOISE_PROFILE', profile })
+              }
+              isLiveCallActive={state.isLiveCallActive}
+              onToggleLiveCall={() => {
+                if (state.isLiveCallActive) {
+                  voice.stop();
+                } else {
+                  void voice.startLiveCall({ noiseProfile: state.noiseProfile });
+                }
+              }}
+            />
           ) : (
             <div className="w-[78px] shrink-0" aria-hidden="true" />
           )}

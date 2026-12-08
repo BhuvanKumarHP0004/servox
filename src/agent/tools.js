@@ -3,10 +3,26 @@ const { tool } = require("@langchain/core/tools");
 const { listMenu, getFrequentMenuItems } = require("../services/menuService");
 const { confirmOrder, getOrderById, getTableBill } = require("../services/orderService");
 const { createWaiterTask } = require("../services/waiterService");
+const {
+  getActiveVenueProfile,
+  listVenueOffers,
+  listPlaybookRules,
+} = require("../services/customizationService");
 const { selectCandidateMenu } = require("../orderParser");
 const { getSessionState, updateSessionState } = require("./postgresMemory");
+const {
+  getTimeOfDaySlot,
+  recordCustomerSignal,
+  getConversationalMemoryBlock,
+} = require("./conversationalMemory");
+const { computeCartGaps } = require("./callRoomManager");
 
-function buildServoxTools({ sessionId, defaultTableNumber = null, callRoomName = null }) {
+function buildServoxTools({
+  sessionId,
+  defaultTableNumber = null,
+  callRoomName = null,
+  participantIdentity = null,
+}) {
   const searchMenuTool = tool(
     async ({ query, only_available = false }) => {
       const fullMenu = await listMenu({ onlyAvailable: only_available });
@@ -207,9 +223,138 @@ function buildServoxTools({ sessionId, defaultTableNumber = null, callRoomName =
     }
   );
 
+  const getUpsellOpportunitiesTool = tool(
+    async ({ table_number }) => {
+      const tbl = table_number || defaultTableNumber || 7;
+      const [fullMenu, offers, sessionState, memBlock] = await Promise.all([
+        listMenu({ onlyAvailable: true }),
+        listVenueOffers({ activeOnly: true, timeWindow: getTimeOfDaySlot() }),
+        getSessionState(sessionId),
+        getConversationalMemoryBlock({
+          sessionId,
+          tableNumber: tbl,
+          participantIdentity,
+        }),
+      ]);
+      const draftItems = sessionState?.state?.draft_items || [];
+      const gaps = computeCartGaps({ activeItems: draftItems, fullMenu });
+      const declined = new Set((memBlock.declined_offers || []).map((s) => s.toLowerCase()));
+      const eligibleOffers = offers
+        .filter((o) => !declined.has(o.title.toLowerCase()))
+        .slice(0, 4)
+        .map((o) => ({
+          id: o.id,
+          title: o.title,
+          offer_type: o.offer_type,
+          promo_price_inr: o.promo_price_inr,
+          discount_inr: o.discount_inr,
+          pitch_script: o.pitch_script,
+        }));
+      return JSON.stringify({
+        table_number: tbl,
+        cart_gaps: gaps,
+        eligible_offers: eligibleOffers,
+        declined_offers_to_avoid: memBlock.declined_offers || [],
+      });
+    },
+    {
+      name: "get_upsell_opportunities",
+      description:
+        "Inspect active cart gaps, venue promo offers, and menu pairings to recommend high-value add-ons without repeating declined offers.",
+      schema: z.object({
+        table_number: z.number().int().min(1).max(30).optional().describe("Dining table number 1..30"),
+      }),
+    }
+  );
+
+  const recordCustomerSignalTool = tool(
+    async ({
+      table_number,
+      group_size,
+      urgency,
+      price_sensitivity,
+      dietary_notes = [],
+      objections = [],
+      accepted_offers = [],
+      declined_offers = [],
+      favorite_items = [],
+      note = "",
+    }) => {
+      const tbl = table_number || defaultTableNumber || 7;
+      const updated = await recordCustomerSignal({
+        sessionId,
+        tableNumber: tbl,
+        participantIdentity,
+        signalPatch: {
+          group_size,
+          urgency,
+          price_sensitivity,
+          dietary_notes,
+          objections,
+          accepted_offers,
+          declined_offers,
+          favorite_items,
+          note,
+        },
+      });
+      return JSON.stringify({ recorded: true, memory_block: updated });
+    },
+    {
+      name: "record_customer_signal",
+      description:
+        "Persist guest preferences, dietary notes, price sensitivity, group cues, objections, or accepted/declined upsells into the Conversational Memory Block.",
+      schema: z.object({
+        table_number: z.number().int().min(1).max(30).optional(),
+        group_size: z.enum(["SOLO", "GROUP"]).optional(),
+        urgency: z.enum(["RELAXED", "RUSH"]).optional(),
+        price_sensitivity: z.enum(["STANDARD", "VALUE_FOCUSED"]).optional(),
+        dietary_notes: z.array(z.string()).optional().default([]),
+        objections: z.array(z.string()).optional().default([]),
+        accepted_offers: z.array(z.string()).optional().default([]),
+        declined_offers: z.array(z.string()).optional().default([]),
+        favorite_items: z.array(z.string()).optional().default([]),
+        note: z.string().optional().default(""),
+      }),
+    }
+  );
+
+  const getPlaybookGuidanceTool = tool(
+    async ({ section = null }) => {
+      const [profile, rules] = await Promise.all([
+        getActiveVenueProfile(),
+        listPlaybookRules({ section, activeOnly: true }),
+      ]);
+      return JSON.stringify({
+        venue_name: profile.venue_name,
+        custom_questions: profile.custom_questions || [],
+        rules: rules.slice(0, 10).map((r) => ({
+          rule_number: r.rule_number,
+          section: r.section,
+          title: r.title,
+          strategy: r.strategy,
+          sample_script: r.sample_script,
+        })),
+      });
+    },
+    {
+      name: "get_playbook_guidance",
+      description:
+        "Retrieve venue-specific custom questions and hospitality sales playbook scripts (DISCOVERY, UPSELL, CLARIFYING, OBJECTION, CLOSING).",
+      schema: z.object({
+        section: z
+          .enum(["SIGNAL", "DISCOVERY", "UPSELL", "CLARIFYING", "OBJECTION", "CLOSING"])
+          .nullable()
+          .optional(),
+      }),
+    }
+  );
+
   return [
     searchMenuTool,
     getFrequentItemsTool,
+    getUpsellOpportunitiesTool,
+    recordCustomerSignalTool,
+    getPlaybookGuidanceTool,
     getTableContextTool,
     saveDraftItemsTool,
     confirmOrderTool,

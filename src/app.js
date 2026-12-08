@@ -1,3 +1,5 @@
+const fs = require("fs");
+const path = require("path");
 const express = require("express");
 const { ZodError } = require("zod");
 
@@ -10,10 +12,11 @@ const waiterRouter = require("./routes/waiter");
 const billingAdminRouter = require("./routes/billingAdmin");
 const alertsRouter = require("./routes/alerts");
 const agentRouter = require("./routes/agent");
+const customizationRouter = require("./routes/customization");
 
 const app = express();
 
-app.use(express.json({ limit: "1mb" }));
+app.use(express.json({ limit: "10mb" }));
 
 app.use((_req, res, next) => {
   res.setHeader("Access-Control-Allow-Origin", "*");
@@ -49,6 +52,7 @@ app.get("/api/v1", (_req, res) => {
       agent_memory_cache: [
         "POST /api/v1/agent/chat",
         "GET /api/v1/agent/memory/:sessionId",
+        "GET /api/v1/agent/memory/table/:tableNumber",
         "DELETE /api/v1/agent/memory/:sessionId",
       ],
       kitchen: [
@@ -79,6 +83,17 @@ app.get("/api/v1", (_req, res) => {
         "GET /api/v1/admin/calls",
         "GET /api/v1/admin/cache",
         "GET /api/v1/admin/db-health",
+        "GET /api/v1/admin/memory-blocks",
+        "GET /api/v1/admin/customization/profile",
+        "PUT /api/v1/admin/customization/profile",
+        "POST /api/v1/admin/customization/menu-upload",
+        "GET /api/v1/admin/customization/offers",
+        "POST /api/v1/admin/customization/offers",
+        "PATCH /api/v1/admin/customization/offers/:offerId",
+        "DELETE /api/v1/admin/customization/offers/:offerId",
+        "GET /api/v1/admin/customization/playbook",
+        "PUT /api/v1/admin/customization/playbook/:ruleNumber",
+        "POST /api/v1/admin/customization/playbook",
         "POST /api/v1/admin/rag/sync",
         "POST /api/v1/admin/rag/ingest",
         "GET /api/v1/admin/rag/documents",
@@ -98,7 +113,7 @@ app.get("/api/v1", (_req, res) => {
         "POST /api/v1/orders/table/:tableNumber/settle",
         "GET /api/v1/tables",
       ],
-      health: ["GET /health"],
+      health: ["GET /health", "GET /api/v1/health/audio-config"],
     },
   });
 });
@@ -108,9 +123,28 @@ app.use("/api/v1/menu", menuRouter);
 app.use("/api/v1/kitchen", kitchenRouter);
 app.use("/api/v1/waiter", waiterRouter);
 app.use("/api/v1/alerts", alertsRouter);
+app.use("/api/v1", customizationRouter);
 app.use("/api/v1", billingAdminRouter);
 app.use("/api/v1", ordersRouter);
 app.use("/api/v1", agentRouter);
+
+const distDir = path.join(__dirname, "../dist");
+const distIndexPath = path.join(distDir, "index.html");
+
+if (fs.existsSync(distDir)) {
+  app.use(express.static(distDir));
+}
+
+app.all("/api/{*splat}", (_req, res) => {
+  res.status(404).json({ error: "Endpoint not found" });
+});
+
+app.get("/{*splat}", (req, res, next) => {
+  if (fs.existsSync(distIndexPath)) {
+    return res.sendFile(distIndexPath);
+  }
+  return next();
+});
 
 app.use((_req, res) => {
   res.status(404).json({ error: "Endpoint not found" });
